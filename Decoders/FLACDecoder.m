@@ -20,6 +20,8 @@
 #import "CircularBuffer.h"
 
 @interface FLACDecoder (Private)
+- (void)recordDecodeError:(FLAC__StreamDecoderErrorStatus)status;
+- (void)checkDecodeResult:(FLAC__bool)success;
 
 - (void) setTotalSamples:(FLAC__uint64)totalSamples;
 
@@ -161,9 +163,7 @@ metadataCallback(const FLAC__StreamDecoder *decoder, const FLAC__StreamMetadata 
 static void
 errorCallback(const FLAC__StreamDecoder *decoder, FLAC__StreamDecoderErrorStatus status, void *client_data)
 {
-//	FLACDecoder		*source		= (FLACDecoder *)client_data;
-	
-//	@throw [FLACException exceptionWithReason:[NSString stringWithCString:FLAC__StreamDecoderErrorStatusString[status] encoding:NSASCIIStringEncoding] userInfo:nil];
+	[(FLACDecoder *)client_data recordDecodeError:status];
 }
 
 @implementation FLACDecoder
@@ -192,7 +192,7 @@ errorCallback(const FLAC__StreamDecoder *decoder, FLAC__StreamDecoderErrorStatus
 		
 		// Process metadata
 		FLAC__bool result = FLAC__stream_decoder_process_until_end_of_metadata(_flac);
-		NSAssert1(YES == result, @"FLAC__stream_decoder_process_until_end_of_metadata failed: %s", FLAC__stream_decoder_get_resolved_state_string(_flac));
+		[self checkDecodeResult:result];
 		
 		// Setup input format descriptor
 		_pcmFormat.mFormatID			= kAudioFormatLinearPCM;
@@ -238,6 +238,7 @@ errorCallback(const FLAC__StreamDecoder *decoder, FLAC__StreamDecoderErrorStatus
 	
 	[[self pcmBuffer] reset];
 	if(FLAC__stream_decoder_seek_absolute(_flac, frame)) {
+		[self checkDecodeResult:true];
 		_currentFrame = frame;
 	} else {
 		return -1;
@@ -285,7 +286,7 @@ errorCallback(const FLAC__StreamDecoder *decoder, FLAC__StreamDecoderErrorStatus
 		// Ensure sufficient space remains in the buffer
 		if([buffer freeSpaceAvailable] >= blockByteSize) {
 			result	= FLAC__stream_decoder_process_single(_flac);
-			NSAssert1(YES == result, @"FLAC__stream_decoder_process_single failed: %s", FLAC__stream_decoder_get_resolved_state_string(_flac));
+			[self checkDecodeResult:result];
 		}
 		else {
 			break;
@@ -296,6 +297,19 @@ errorCallback(const FLAC__StreamDecoder *decoder, FLAC__StreamDecoderErrorStatus
 @end
 
 @implementation FLACDecoder (Private)
+
+- (void)recordDecodeError:(FLAC__StreamDecoderErrorStatus)status
+{
+	if(!_decodeError)
+		_decodeError = FLAC__StreamDecoderErrorStatusString[status];
+}
+
+- (void)checkDecodeResult:(FLAC__bool)success
+{
+	if(!success || _decodeError)
+		[NSException raise:@"AudioReadError" format:@"%@: %s", [self filename],
+			_decodeError ? _decodeError : FLAC__stream_decoder_get_resolved_state_string(_flac)];
+}
 
 - (void)	setTotalSamples:(FLAC__uint64)totalSamples 		{ _totalSamples = totalSamples; }
 

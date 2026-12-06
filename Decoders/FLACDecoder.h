@@ -23,6 +23,7 @@
 
 @interface FLACDecoder : Decoder
 {
+	const char *_decodeError;
 	FLAC__StreamDecoder			*_flac;
 	FLAC__uint64				_totalSamples;
 }
