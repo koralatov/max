@@ -181,7 +181,8 @@
 	// Encoder settings
 	f.tag()->addField("ENCODING", TagLib::String([[self encoderSettingsString] UTF8String], TagLib::String::UTF8));
 	
-	f.save();
+	if(!f.save())
+		[NSException raise:@"TagWriteError" format:@"Unable to save audio metadata"];
 }
 
 - (NSString *)		fileExtension					{ return @"ogg"; }

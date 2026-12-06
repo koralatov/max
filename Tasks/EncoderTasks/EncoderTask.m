@@ -297,7 +297,7 @@ enum {
 - (void) setCompleted:(BOOL)completed
 {
 	// A task that never started or prematurely stopped can never complete
-	if(NO == [self started] || [self stopped]) {
+	if(NO == [self started] || [self stopped] || [self completed]) {
 		return;
 	}
 
@@ -361,19 +361,18 @@ enum {
 	}
 	
 	@catch(NSException *exception) {
-		NSAlert *alert = [[[NSAlert alloc] init] autorelease];
-		[alert addButtonWithTitle:NSLocalizedStringFromTable(@"OK", @"General", @"")];
-		[alert setMessageText:[NSString stringWithFormat:NSLocalizedStringFromTable(@"An error occurred while tagging the file \"%@\".", @"Exceptions", @""), [[NSFileManager defaultManager] displayNameAtPath:[self outputFilename]]]];
-		[alert setInformativeText:[exception reason]];
-		[alert setAlertStyle:NSWarningAlertStyle];		
-		[alert runModal];
+		[self setException:exception];
+		[self setStopped:YES];
+		return;
 	}
 	
 	@try {
 		[super setCompleted:YES];
 		
 		// Delete input file if requested
-		if(nil == [[self taskInfo] inputTracks] && [[[[self taskInfo] settings] objectForKey:@"deleteSourceFiles"] boolValue]) {
+		if([[self taskInfo] recordCompletedOutput] && nil == [[self taskInfo] inputTracks]
+		   && nil == [[[self taskInfo] settings] objectForKey:@"framesToConvert"]
+		   && [[[[self taskInfo] settings] objectForKey:@"deleteSourceFiles"] boolValue]) {
 			NSArray			*filenames		= [[self taskInfo] inputFilenames];
 			BOOL			result;
 

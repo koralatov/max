@@ -80,4 +80,12 @@
 
 - (NSString *)				inputFilenameAtInputFileIndex				{ return [[self inputFilenames] objectAtIndex:[self inputFileIndex]]; }
 
+- (BOOL)recordCompletedOutput
+{
+	@synchronized(self) {
+		++_completedOutputCount;
+		return _completedOutputCount == [[_settings objectForKey:@"encoders"] count];
+	}
+}
+
 @end

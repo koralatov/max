@@ -27,6 +27,7 @@
 	NSArray				*_inputFilenames;		// Input filename(s) for the task
 	NSArray				*_inputTracks;			// For rips, the Track(s) that were ripped
 	
+	NSUInteger			_completedOutputCount;
 	unsigned			_inputFileIndex;
 }
 
@@ -49,5 +50,6 @@
 - (void)					incrementInputFileIndex;
 
 - (NSString *)				inputFilenameAtInputFileIndex;
+- (BOOL)recordCompletedOutput;
 
 @end

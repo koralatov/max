@@ -337,7 +337,8 @@
 	frame->setText(TagLib::String([timestamp UTF8String], TagLib::String::UTF8));
 	f.ID3v2Tag()->addFrame(frame);
 	
-	f.save();
+	if(!f.save())
+		[NSException raise:@"TagWriteError" format:@"Unable to save audio metadata"];
 }
 
 - (NSString *)		fileExtension					{ return @"mp3"; }

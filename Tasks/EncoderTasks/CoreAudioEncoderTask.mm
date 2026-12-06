@@ -688,7 +688,8 @@
 	frame->setText(TagLib::String([timestamp UTF8String], TagLib::String::UTF8));
 	f.tag()->addFrame(frame);
 	
-	f.save();
+	if(!f.save())
+		[NSException raise:@"TagWriteError" format:@"Unable to save audio metadata"];
 }
 
 -(void) writeWAVETags
@@ -978,7 +979,8 @@
 	frame->setText(TagLib::String([timestamp UTF8String], TagLib::String::UTF8));
 	f.tag()->addFrame(frame);
 	
-	f.save();
+	if(!f.save())
+		[NSException raise:@"TagWriteError" format:@"Unable to save audio metadata"];
 }
 
 @end
