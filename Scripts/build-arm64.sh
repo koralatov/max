@@ -37,6 +37,8 @@ sed -i '' "s/if (pSlash != '/if (*pSlash != '/" "$sources/mp4v2/mp4v2-src/src/rt
 
 sed -i '' '/mp4v2_ismacrypParams \*MP4DefaultISMACrypParams/,/MP4TrackId MP4AddAC3AudioTrack/s/return MP4_INVALID_TRACK_ID;/return NULL;/' "$sources/mp4v2/mp4v2-src/src/mp4.cpp"
 
+sed -i '' 's/switch( code )/switch( static_cast<unsigned>(code) )/' "$sources/mp4v2/mp4v2-src/libutil/Utility.cpp"
+
 sdk="$build/AudioXCFrameworks"
 if [[ ! -d "$sdk/.git" ]]; then
     git clone https://github.com/sbooth/AudioXCFrameworks.git "$sdk"
