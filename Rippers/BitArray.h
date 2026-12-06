@@ -22,7 +22,7 @@
 {
 	NSUInteger		_bitCount;
 	NSUInteger		_length;
-	uint32_t		*_bits;
+	NSUInteger		*_bits;
 }
 
 // Access the number of bits this object holds
