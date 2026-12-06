@@ -197,7 +197,8 @@
 			}
 			
 			// Write the data
-			sf_writef_int(sf, buf, frameCount);
+			if(sf_writef_int(sf, buf, frameCount) != frameCount)
+				[NSException raise:@"IOException" format:@"Unable to write all audio frames: %s", sf_strerror(sf)];
 			
 			// Update status
 			framesToRead -= frameCount;
@@ -235,11 +236,12 @@
 		free(bufferList.mBuffers[0].mData);
 		free(buf);
 				
-		if(0 != sf_close(sf)) {
-			NSException *exception =[NSException exceptionWithName:@"IOException"
-															reason:NSLocalizedStringFromTable(@"Unable to close the output file.", @"Exceptions", @"") 
-														  userInfo:[NSDictionary dictionaryWithObjects:[NSArray arrayWithObjects:[NSNumber numberWithInt:sf_error(NULL)], [NSString stringWithCString:sf_strerror(NULL) encoding:NSASCIIStringEncoding], nil] forKeys:[NSArray arrayWithObjects:@"errorCode", @"errorString", nil]]];
-			NSLog(@"%@", exception);
+		int closeError = sf ? sf_close(sf) : 0;
+		if(closeError) {
+			NSException *exception = [NSException exceptionWithName:@"IOException"
+				reason:[NSString stringWithUTF8String:sf_error_number(closeError)] userInfo:nil];
+			[[self delegate] setException:exception];
+			[[self delegate] setStopped:YES];
 		}
 	}	
 
