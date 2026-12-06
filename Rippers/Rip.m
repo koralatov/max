@@ -188,7 +188,6 @@ void sha_memory(unsigned char *buf, int len, unsigned char *hash);
 - (void)				getBytes:(void *)buffer forSectorRange:(SectorRange *)range
 {
 	int			fd				= -1;
-	off_t		offset			= -1;
 	off_t		location		= -1;
 	ssize_t		bytesRead		= -1;
 	
@@ -206,12 +205,15 @@ void sha_memory(unsigned char *buf, int len, unsigned char *hash);
 		
 		// Seek to the offset for the first sector
 		location	= kCDSectorSizeCDDA * [_sectorRange indexForSector:[range firstSector]];
-		offset		= lseek(fd, location, SEEK_SET);
-		NSAssert(-1 != offset, NSLocalizedStringFromTable(@"Unable to seek in the input file.", @"Exceptions", @""));
-		
-		// Read the sectors into the buffer
-		bytesRead = read(fd, buffer, [range byteSize]);
-		NSAssert(-1 != bytesRead && (NSUInteger)bytesRead == [range byteSize], NSLocalizedStringFromTable(@"Unable to read from the input file.", @"Exceptions", @""));
+		size_t done = 0;
+		while(done < [range byteSize]) {
+			bytesRead = pread(fd, (uint8_t *)buffer + done, [range byteSize] - done, location + done);
+			if(bytesRead < 0 && errno == EINTR)
+				continue;
+			if(bytesRead <= 0)
+				[NSException raise:@"RipIOException" format:@"Unable to read sector %lu", (unsigned long)[range firstSector]];
+			done += (size_t)bytesRead;
+		}
 	}
 	
 	@finally {
@@ -228,8 +230,8 @@ void sha_memory(unsigned char *buf, int len, unsigned char *hash);
 
 - (void)				setData:(NSData *)data forSectorRange:(SectorRange *)range
 {
-	if([range byteSize] < [data length]) {
-		return;
+	if([range byteSize] != [data length]) {
+		[NSException raise:NSInvalidArgumentException format:@"Incorrect sector data length"];
 	}
 	
 	[self setBytes:[data bytes] forSectorRange:range];
@@ -244,7 +246,6 @@ void sha_memory(unsigned char *buf, int len, unsigned char *hash);
 {
 	int				fd				= -1;
 	off_t			location		= -1;
-	off_t			offset			= -1;
 	ssize_t			bytesWritten	= -1;
 	NSUInteger		i				= 0;
 	NSUInteger		arrayIndex		= 0;
@@ -258,17 +259,20 @@ void sha_memory(unsigned char *buf, int len, unsigned char *hash);
 	@try {
 		
 		// Open the file for writing
-		fd = open([_filename fileSystemRepresentation], O_WRONLY | O_APPEND, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
+		fd = open([_filename fileSystemRepresentation], O_WRONLY, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
 		NSAssert(-1 != fd, NSLocalizedStringFromTable(@"Unable to locate the output file.", @"Exceptions", @""));
 		
 		// Seek to the offset for the first sector
 		location	= kCDSectorSizeCDDA * [_sectorRange indexForSector:[range firstSector]];
-		offset		= lseek(fd, location, SEEK_SET);
-		NSAssert(-1 != offset, NSLocalizedStringFromTable(@"Unable to seek in the input file.", @"Exceptions", @""));
-		
-		// Write the sectors into the file
-		bytesWritten = write(fd, buffer, [range byteSize]);
-		NSAssert(-1 != bytesWritten && (NSUInteger)bytesWritten == [range byteSize], NSLocalizedStringFromTable(@"Unable to write to the output file.", @"Exceptions", @""));
+		size_t done = 0;
+		while(done < [range byteSize]) {
+			bytesWritten = pwrite(fd, (uint8_t *)buffer + done, [range byteSize] - done, location + done);
+			if(bytesWritten < 0 && errno == EINTR)
+				continue;
+			if(bytesWritten <= 0)
+				[NSException raise:@"RipIOException" format:@"Unable to write sector %lu", (unsigned long)[range firstSector]];
+			done += (size_t)bytesWritten;
+		}
 		
 		if(NO == [self calculateHashes]) {
 			return;
