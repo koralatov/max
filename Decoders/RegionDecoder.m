@@ -28,12 +28,12 @@
 	return [[[RegionDecoder alloc] initWithFilename:filename startingFrame:startingFrame] autorelease];
 }
 
-+ (id) decoderWithFilename:(NSString *)filename startingFrame:(SInt64)startingFrame frameCount:(UInt32)frameCount
++ (id) decoderWithFilename:(NSString *)filename startingFrame:(SInt64)startingFrame frameCount:(SInt64)frameCount
 {
 	return [[[RegionDecoder alloc] initWithFilename:filename startingFrame:startingFrame frameCount:frameCount] autorelease];
 }
 
-+ (id) decoderWithFilename:(NSString *)filename startingFrame:(SInt64)startingFrame frameCount:(UInt32)frameCount loopCount:(NSUInteger)loopCount
++ (id) decoderWithFilename:(NSString *)filename startingFrame:(SInt64)startingFrame frameCount:(SInt64)frameCount loopCount:(NSUInteger)loopCount
 {
 	return [[[RegionDecoder alloc] initWithFilename:filename startingFrame:startingFrame frameCount:frameCount loopCount:loopCount] autorelease];
 }
@@ -49,7 +49,7 @@
 			return nil;
 		}
 		
-		[self setFrameCount:(UInt32)[[self decoder] totalFrames]];
+		[self setFrameCount:(SInt64)[[self decoder] totalFrames]];
 	}
 	return self;
 }
@@ -66,7 +66,7 @@
 		}
 		
 		[self setStartingFrame:startingFrame];
-		[self setFrameCount:(UInt32)([[self decoder] totalFrames] - startingFrame)];
+		[self setFrameCount:(SInt64)([[self decoder] totalFrames] - startingFrame)];
 		
 		if(0 != [self startingFrame])
 			[self reset];
@@ -74,7 +74,7 @@
 	return self;
 }
 
-- (id) initWithFilename:(NSString *)filename startingFrame:(SInt64)startingFrame frameCount:(UInt32)frameCount
+- (id) initWithFilename:(NSString *)filename startingFrame:(SInt64)startingFrame frameCount:(SInt64)frameCount
 {
 	if((self = [super init])) {
 		_decoder = [Decoder decoderWithFilename:filename];
@@ -94,7 +94,7 @@
 	return self;
 }
 
-- (id) initWithFilename:(NSString *)filename startingFrame:(SInt64)startingFrame frameCount:(UInt32)frameCount loopCount:(NSUInteger)loopCount
+- (id) initWithFilename:(NSString *)filename startingFrame:(SInt64)startingFrame frameCount:(SInt64)frameCount loopCount:(NSUInteger)loopCount
 {
 	if((self = [super init])) {
 		_decoder = [Decoder decoderWithFilename:filename];
@@ -139,11 +139,12 @@
 	_startingFrame = startingFrame;
 }
 
-- (UInt32)			frameCount								{ return _frameCount; }
+- (SInt64)			frameCount								{ return _frameCount; }
 
-- (void) setFrameCount:(UInt32)frameCount
+- (void) setFrameCount:(SInt64)frameCount
 {
-	NSParameterAssert(0 < frameCount);
+	if(frameCount <= 0 || frameCount > INT64_MAX - _startingFrame)
+		[NSException raise:NSInvalidArgumentException format:@"Invalid audio region length"];
 
 	_frameCount = frameCount;
 }
@@ -152,7 +153,8 @@
 
 - (void) reset
 {
-	[[self decoder] seekToFrame:[self startingFrame]];
+	if([[self decoder] seekToFrame:[self startingFrame]] != [self startingFrame])
+		[NSException raise:@"AudioSeekError" format:@"Unable to seek to the start of the region"];
 	
 	_framesReadInCurrentLoop	= 0;
 	_totalFramesRead			= 0;
@@ -167,7 +169,7 @@
 	if([self loopCount] < [self completedLoops])
 		return 0;
 	
-	UInt32	framesRemaining		= (UInt32)([self startingFrame] + [self frameCount] - [[self decoder] currentFrame]);
+	SInt64 framesRemaining = [self frameCount] - _framesReadInCurrentLoop;
 	UInt32	framesToRead		= (frameCount < framesRemaining ? frameCount : framesRemaining);
 	UInt32	framesRead			= 0;
 	
@@ -177,12 +179,15 @@
 	_framesReadInCurrentLoop	+= framesRead;
 	_totalFramesRead			+= framesRead;
 	
-	if([self frameCount] == _framesReadInCurrentLoop || (0 == framesRead && 0 != framesToRead)) {
+	if(framesRead == 0 && framesToRead != 0)
+		[NSException raise:@"AudioReadError" format:@"Unexpected end of audio region"];
+
+	if([self frameCount] == _framesReadInCurrentLoop) {
 		++_completedLoops;
 		_framesReadInCurrentLoop = 0;
 		
-		if([self loopCount] > [self completedLoops])
-			[[self decoder] seekToFrame:[self startingFrame]];
+		if([self completedLoops] <= [self loopCount] && [[self decoder] seekToFrame:_startingFrame] != _startingFrame)
+			[NSException raise:@"AudioSeekError" format:@"Unable to repeat audio region"];
 	}
 	
 	return framesRead;	

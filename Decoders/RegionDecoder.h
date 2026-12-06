@@ -27,10 +27,10 @@
 {
 	Decoder			*_decoder;
 	SInt64			_startingFrame;
-	UInt32			_frameCount;
+	SInt64			_frameCount;
 	NSUInteger		_loopCount;
 	
-	UInt32			_framesReadInCurrentLoop;
+	SInt64			_framesReadInCurrentLoop;
 	SInt64			_totalFramesRead;
 	NSUInteger		_completedLoops;
 }	
@@ -39,12 +39,12 @@
 // Creation
 // ========================================
 + (instancetype) decoderWithFilename:(NSString *)filename startingFrame:(SInt64)startingFrame;
-+ (instancetype) decoderWithFilename:(NSString *)filename startingFrame:(SInt64)startingFrame frameCount:(UInt32)frameCount;
-+ (instancetype) decoderWithFilename:(NSString *)filename startingFrame:(SInt64)startingFrame frameCount:(UInt32)frameCount loopCount:(NSUInteger)loopCount;
++ (instancetype) decoderWithFilename:(NSString *)filename startingFrame:(SInt64)startingFrame frameCount:(SInt64)frameCount;
++ (instancetype) decoderWithFilename:(NSString *)filename startingFrame:(SInt64)startingFrame frameCount:(SInt64)frameCount loopCount:(NSUInteger)loopCount;
 
 - (instancetype) initWithFilename:(NSString *)filename startingFrame:(SInt64)startingFrame;
-- (instancetype) initWithFilename:(NSString *)filename startingFrame:(SInt64)startingFrame frameCount:(UInt32)frameCount;
-- (instancetype) initWithFilename:(NSString *)filename startingFrame:(SInt64)startingFrame frameCount:(UInt32)frameCount loopCount:(NSUInteger)loopCount;
+- (instancetype) initWithFilename:(NSString *)filename startingFrame:(SInt64)startingFrame frameCount:(SInt64)frameCount;
+- (instancetype) initWithFilename:(NSString *)filename startingFrame:(SInt64)startingFrame frameCount:(SInt64)frameCount loopCount:(NSUInteger)loopCount;
 
 // ========================================
 // Properties
@@ -54,8 +54,8 @@
 - (SInt64) startingFrame;
 - (void) setStartingFrame:(SInt64)startingFrame;
 
-- (UInt32) frameCount;
-- (void) setFrameCount:(UInt32)frameCount;
+- (SInt64) frameCount;
+- (void) setFrameCount:(SInt64)frameCount;
 
 - (NSUInteger) loopCount;
 - (void) setLoopCount:(NSUInteger)loopCount;

@@ -222,12 +222,12 @@
 					continue;
 				
 				[newTrack setSampleRate:[decoder pcmFormat].mSampleRate];
-				[newTrack setStartingFrame:(track_get_start(track) / (float)75) * [decoder pcmFormat].mSampleRate];
+				[newTrack setStartingFrame:(SInt64)track_get_start(track) * (SInt64)[decoder pcmFormat].mSampleRate / 75];
 				
 				if(0 != track_get_length(track))
-					[newTrack setFrameCount:(track_get_length(track) / (float)75) * [decoder pcmFormat].mSampleRate];
+					[newTrack setFrameCount:(((SInt64)track_get_start(track) + track_get_length(track)) * (SInt64)[decoder pcmFormat].mSampleRate / 75) - [newTrack startingFrame]];
 				else
-					[newTrack setFrameCount:(UInt32)([decoder totalFrames] - [newTrack startingFrame])];
+					[newTrack setFrameCount:(SInt64)([decoder totalFrames] - [newTrack startingFrame])];
 			}
 
 			@catch(NSException *exception) {
@@ -379,14 +379,14 @@
 							// Fill in frame counts
 							if(0 < i) {
 								NSUInteger frameCount = block->data.cue_sheet.tracks[i].offset - block->data.cue_sheet.tracks[i - 1].offset;
-								[[self objectInTracksAtIndex:(i - 1)] setFrameCount:(UInt32)frameCount];
+								[[self objectInTracksAtIndex:(i - 1)] setFrameCount:(SInt64)frameCount];
 							}
 							
 							// Special handling for the last audio track
 							// FIXME: Is it safe the assume the lead out will always be the final track in the cue sheet?
 							if(i == block->data.cue_sheet.num_tracks - 1 - 1) {
 								NSUInteger frameCount = streamInfo.total_samples - block->data.cue_sheet.tracks[i].offset;
-								[newTrack setFrameCount:(UInt32)frameCount];
+								[newTrack setFrameCount:(SInt64)frameCount];
 							}
 							
 							// Do this here to avoid registering for undo information
@@ -562,7 +562,7 @@
 		NSMutableDictionary		*trackSettings		= [NSMutableDictionary dictionary];
 		
 		[framesToConvert setValue:[NSNumber numberWithLongLong:[currentTrack startingFrame]] forKey:@"startingFrame"];
-		[framesToConvert setValue:[NSNumber numberWithUnsignedInt:[currentTrack frameCount]] forKey:@"frameCount"];
+		[framesToConvert setValue:[NSNumber numberWithLongLong:[currentTrack frameCount]] forKey:@"frameCount"];
 		
 		[trackSettings setValue:framesToConvert forKey:@"framesToConvert"];
 		[trackSettings addEntriesFromDictionary:settings];

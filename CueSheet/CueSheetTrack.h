@@ -41,7 +41,7 @@
 	// Region information
 	Float32					_sampleRate;
 	SInt64					_startingFrame;
-	UInt32					_frameCount;
+	SInt64					_frameCount;
 
 	// Track properties
 	NSUInteger 				_number;
@@ -88,8 +88,8 @@
 - (SInt64)			startingFrame;
 - (void)			setStartingFrame:(SInt64)startingFrame;
 
-- (UInt32)			frameCount;
-- (void)			setFrameCount:(UInt32)frameCount;
+- (SInt64)			frameCount;
+- (void)			setFrameCount:(SInt64)frameCount;
 
 - (NSString *)		ISRC;
 - (void)			setISRC:(NSString *)ISRC;

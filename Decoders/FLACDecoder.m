@@ -236,9 +236,11 @@ errorCallback(const FLAC__StreamDecoder *decoder, FLAC__StreamDecoderErrorStatus
 {
 	NSParameterAssert(0 <= frame && frame <= [self totalFrames]);
 	
+	[[self pcmBuffer] reset];
 	if(FLAC__stream_decoder_seek_absolute(_flac, frame)) {
-		[[self pcmBuffer] reset];
 		_currentFrame = frame;
+	} else {
+		return -1;
 	}
 	
 	return [self currentFrame];

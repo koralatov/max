@@ -94,7 +94,7 @@
 - (NSUInteger)				number				{ return _number; }
 - (Float32)					sampleRate			{ return _sampleRate; }
 - (SInt64)					startingFrame		{ return _startingFrame; }
-- (UInt32)					frameCount			{ return _frameCount; }
+- (SInt64)					frameCount			{ return _frameCount; }
 - (NSString *)				ISRC				{ return [[_ISRC retain] autorelease]; }
 - (NSUInteger)				preGap				{ return _preGap; }
 - (NSUInteger)				postGap				{ return _postGap; }
@@ -113,7 +113,7 @@
 
 - (void) setSampleRate:(Float32)sampleRate				{ _sampleRate = sampleRate; }
 - (void) setStartingFrame:(SInt64)startingFrame			{ _startingFrame = startingFrame; }
-- (void) setFrameCount:(UInt32)frameCount				{ _frameCount = frameCount; }
+- (void) setFrameCount:(SInt64)frameCount				{ _frameCount = frameCount; }
 - (void) setPreGap:(NSUInteger)preGap					{ _preGap = preGap; }
 - (void) setPostGap:(NSUInteger)postGap					{ _postGap = postGap; }
 
