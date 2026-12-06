@@ -11,7 +11,7 @@ git archive "$revision" Frameworks | tar -x -C "$build"
 sources="$build/Frameworks"
 products="$build/products"
 mkdir -p "$products"
-settings=(-configuration Release -sdk macosx ARCHS=arm64 ONLY_ACTIVE_ARCH=NO
+settings=(-quiet -configuration Release -sdk macosx ARCHS=arm64 ONLY_ACTIVE_ARCH=NO
           MACOSX_DEPLOYMENT_TARGET=11.0 GCC_VERSION=com.apple.compilers.llvm.clang.1_0
           CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR="$products"
           FRAMEWORK_SEARCH_PATHS="$products")
@@ -72,5 +72,5 @@ appsrc=$(mktemp -d "$build/app-source.XXXXXX")
 trap 'rm -rf "$appsrc"' EXIT
 git archive HEAD | tar -x -C "$appsrc"
 ln -s "$products" "$appsrc/Frameworks"
-xcodebuild -project "$appsrc/Max.xcodeproj" -target Max "${settings[@]}" build
+xcodebuild -project "$appsrc/Max.xcodeproj" -target Max "${settings[@]}" 'GCC_PREPROCESSOR_DEFINITIONS=$(inherited) PLATFORM_APPLE' build
 lipo -verify_arch arm64 "$products/Max.app/Contents/MacOS/Max"
