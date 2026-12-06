@@ -97,7 +97,7 @@
 - (void) fillPCMBuffer
 {
 	CircularBuffer		*buffer				= [self pcmBuffer];
-	unsigned			spaceRequired		= SF_INPUT_BUFFER_LEN * [self pcmFormat].mChannelsPerFrame * ([self pcmFormat].mBitsPerChannel / 8);
+	unsigned			spaceRequired		= (SF_INPUT_BUFFER_LEN / [self pcmFormat].mChannelsPerFrame) * [self pcmFormat].mBytesPerFrame;
 
 	if([buffer freeSpaceAvailable] >= spaceRequired) {
 		BOOL				fpFormat;
@@ -199,7 +199,7 @@
 			unsigned		shift;
 			
 			// libsndfile: "Whenever integer data is moved from one sized container to another sized container, the most significant bit in the source container will become the most significant bit in the destination container."
-			shift			= sizeof(int) - ([self pcmFormat].mBitsPerChannel / 8);
+			shift			= 32 - [self pcmFormat].mBitsPerChannel;
 			frameCount		= sf_readf_int(_sf, intBuffer, SF_INPUT_BUFFER_LEN / [self pcmFormat].mChannelsPerFrame);
 			
 			switch([self pcmFormat].mBitsPerChannel) {
@@ -233,7 +233,7 @@
 					// Convert to big endian byte order
 					alias8 = [buffer exposeBufferForWriting];
 					for(sample = 0; sample < frameCount * [self pcmFormat].mChannelsPerFrame; ++sample) {
-						audioSample	= OSSwapHostToBigInt32(intBuffer[sample] >> shift);
+						audioSample	= (uint32_t)intBuffer[sample] >> shift;
 						*alias8++	= (int8_t)(audioSample >> 16);
 						*alias8++	= (int8_t)(audioSample >> 8);
 						*alias8++	= (int8_t)audioSample;
