@@ -49,7 +49,7 @@
 	arrayIndex	= idx / (8 * sizeof(NSUInteger));
 	bitIndex	= idx % (8 * sizeof(NSUInteger));
 	
-	return (_bits[arrayIndex] & (1 << bitIndex) ? YES : NO);
+	return (_bits[arrayIndex] & ((NSUInteger)1 << bitIndex) ? YES : NO);
 }
 
 - (void)				setValue:(BOOL)value forIndex:(NSUInteger)idx
@@ -60,13 +60,13 @@
 	
 	arrayIndex	= idx / (8 * sizeof(NSUInteger));
 	bitIndex	= idx % (8 * sizeof(NSUInteger));
-	mask		= value << bitIndex;
+	mask		= (NSUInteger)1 << bitIndex;
 	
 	if(value) {
 		_bits[arrayIndex] |= mask;
 	}
 	else {
-		_bits[arrayIndex] &= mask;
+		_bits[arrayIndex] &= ~mask;
 	}
 }
 
@@ -88,7 +88,7 @@
 	}
 	
 	for(i = 0; i < lastBitIndex; ++i) {
-		if(0 != (_bits[lastArrayIndex] & (1 << i))) {
+		if(0 != (_bits[lastArrayIndex] & ((NSUInteger)1 << i))) {
 			return NO;
 		}
 	}
@@ -109,14 +109,14 @@
 	
 	for(i = 0; i < lastArrayIndex; ++i) {
 		for(j = 0; j < (8 * sizeof(NSUInteger)); ++j) {
-			if(!(_bits[i] & (1 << j))) {
+			if(!(_bits[i] & ((NSUInteger)1 << j))) {
 				++result;
 			}
 		}
 	}
 	
 	for(i = 0; i < lastBitIndex; ++i) {
-		if(!(_bits[lastArrayIndex] & (1 << i))) {
+		if(!(_bits[lastArrayIndex] & ((NSUInteger)1 << i))) {
 			++result;
 		}
 	}
@@ -138,7 +138,7 @@
 	}
 	
 	for(i = 0; i < lastBitIndex; ++i) {
-		_bits[lastArrayIndex] &= ~(1 << i);
+		_bits[lastArrayIndex] &= ~((NSUInteger)1 << i);
 	}
 }
 
@@ -154,13 +154,13 @@
 	lastBitIndex	= [self bitCount] % (8 * sizeof(NSUInteger));
 	
 	for(i = 0; i < lastArrayIndex; ++i) {
-		if(0xFFFFFFFF != _bits[i]) {
+		if(NSUIntegerMax != _bits[i]) {
 			return NO;
 		}
 	}
 	
 	for(i = 0; i < lastBitIndex; ++i) {
-		if(0 == (_bits[lastArrayIndex] & (1 << i))) {
+		if(0 == (_bits[lastArrayIndex] & ((NSUInteger)1 << i))) {
 			return NO;
 		}
 	}
@@ -181,14 +181,14 @@
 	
 	for(i = 0; i < lastArrayIndex; ++i) {
 		for(j = 0; j < (8 * sizeof(NSUInteger)); ++j) {
-			if(_bits[i] & (1 << j)) {
+			if(_bits[i] & ((NSUInteger)1 << j)) {
 				++result;
 			}
 		}
 	}
 	
 	for(i = 0; i < lastBitIndex; ++i) {
-		if(_bits[lastArrayIndex] & (1 << i)) {
+		if(_bits[lastArrayIndex] & ((NSUInteger)1 << i)) {
 			++result;
 		}
 	}
@@ -206,11 +206,11 @@
 	lastBitIndex	= [self bitCount] % (8 * sizeof(NSUInteger));
 	
 	for(i = 0; i < lastArrayIndex; ++i) {
-		_bits[i] = 0xFFFFFFFF;
+		_bits[i] = NSUIntegerMax;
 	}
 	
 	for(i = 0; i < lastBitIndex; ++i) {
-		_bits[lastArrayIndex] |= 1 << i;
+		_bits[lastArrayIndex] |= (NSUInteger)1 << i;
 	}
 }
 

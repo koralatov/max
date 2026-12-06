@@ -17,6 +17,7 @@
  */
 
 #import "Rip.h"
+#import "Drive.h"
 
 #include <IOKit/storage/IOCDTypes.h>
 
@@ -313,29 +314,16 @@ void sha_memory(unsigned char *buf, int len, unsigned char *hash);
 
 - (void)				setErrorFlags:(const void *)errorFlags forSectorRange:(SectorRange *)range
 {
-	const uint32_t	*flags;
-	NSUInteger		lastArrayIndex;
-	NSUInteger		lastBitIndex;
-	NSUInteger		i, j;
-	
-	flags			= (const uint32_t *)errorFlags;
-	lastArrayIndex	= [range length] / (8 * sizeof(uint32_t));
-	lastBitIndex	= [range length] % (8 * sizeof(uint32_t));
-	
-	for(i = 0; i < lastArrayIndex; ++i) {
-		if(flags[i]) {
-			for(j = 0; j < 8; ++j) {
-				if(flags[i] & (1 << j)) {
-					[_errors setValue:YES forIndex:([range firstSector] + ((8 * sizeof(uint32_t) * i) + j) - [self firstSector])];
-				}
+	const uint8_t *flags = errorFlags;
+	for(NSUInteger i = 0; i < [range length]; ++i) {
+		BOOL hasError = NO;
+		for(NSUInteger j = 0; j < kCDSectorSizeErrorFlags; ++j) {
+			if(flags[i * kCDSectorSizeErrorFlags + j]) {
+				hasError = YES;
+				break;
 			}
 		}
-	}
-	
-	for(i = 0; i < lastBitIndex; ++i) {
-		if(flags[lastArrayIndex] & (1 << i)) {
-			[_errors setValue:YES forIndex:([range firstSector] + ((8 * sizeof(uint32_t) * lastArrayIndex) + i) - [self firstSector])];
-		}
+		[self setErrorFlag:hasError forSector:[range firstSector] + i];
 	}
 }
 

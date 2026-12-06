@@ -347,7 +347,7 @@
 						if(c2Buffer[j]) {
 							for(k = 0; k < 8; ++k) {
 								if((1 << k) & c2Buffer[j]) {
-									[self logMessage:[NSString stringWithFormat:@"C2 error for sector %lu", [readRange firstSector] + (8 * j) + k]];
+									[self logMessage:[NSString stringWithFormat:@"C2 error for sector %lu", [readRange firstSector] + j / kCDSectorSizeErrorFlags]];
 								}
 							}					
 						}
@@ -407,7 +407,6 @@
 			for(sector = [range firstSector]; sector <= [range lastSector]; ++sector) {
 				
 				// Initial conditions
-				matchCount		= 0;
 				sectorIndex		= [range indexForSector:sector];
 				
 				// If this sector has already been matched, skip it
@@ -419,6 +418,7 @@
 				// to every other rip we've generated that contains the sector
 				for(masterIndex = 0; masterIndex < [rips count] && NO == [sectorStatus valueAtIndex:sectorIndex]; ++masterIndex) {
 					
+					matchCount = 0;
 					master = [rips objectAtIndex:masterIndex];
 					
 					// Skip this rip if it doesn't contain the sector of interest
@@ -550,7 +550,7 @@
 				
 				// Determine if there are multiple mismatched sectors in a row, and if so, how many
 				blockEnd = i;
-				while(NO == [sectorStatus valueAtIndex:blockEnd + 1] && blockEnd + 1 < [range length]) {
+				while(blockEnd + 1 < [range length] && NO == [sectorStatus valueAtIndex:blockEnd + 1]) {
 					++blockEnd;
 				}
 				
@@ -628,7 +628,7 @@
 							if(c2Buffer[j]) {
 								for(k = 0; k < 8; ++k) {
 									if((1 << k) & c2Buffer[j]) {
-										[self logMessage:[NSString stringWithFormat:@"C2 error for sector %lu", [readRange firstSector] + (8 * j) + k]];
+										[self logMessage:[NSString stringWithFormat:@"C2 error for sector %lu", [readRange firstSector] + j / kCDSectorSizeErrorFlags]];
 									}
 								}					
 							}
