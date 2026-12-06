@@ -19,6 +19,8 @@
 #import "LibsndfileDecoder.h"
 #import "CircularBuffer.h"
 
+#include "SndfilePCM.h"
+
 #define SF_INPUT_BUFFER_LEN		1024
 
 @interface LibsndfileDecoder (Private)
@@ -196,69 +198,15 @@
 		// Format is integer
 		else {
 			int				intBuffer			[SF_INPUT_BUFFER_LEN];
-			unsigned		shift;
-			
-			// libsndfile: "Whenever integer data is moved from one sized container to another sized container, the most significant bit in the source container will become the most significant bit in the destination container."
-			shift			= 32 - [self pcmFormat].mBitsPerChannel;
-			frameCount		= sf_readf_int(_sf, intBuffer, SF_INPUT_BUFFER_LEN / [self pcmFormat].mChannelsPerFrame);
-			
-			switch([self pcmFormat].mBitsPerChannel) {
-				
-				case 8:
-					
-					// No need for byte swapping
-					alias8 = [buffer exposeBufferForWriting];
-					for(sample = 0; sample < frameCount * [self pcmFormat].mChannelsPerFrame; ++sample) {
-						*alias8++ = (int8_t)(intBuffer[sample] >> shift);
-					}
-						
-					[buffer wroteBytes:frameCount * [self pcmFormat].mChannelsPerFrame * sizeof(int8_t)];
-					
-					break;
-					
-				case 16:
-					
-					// Convert to big endian byte order
-					alias16 = [buffer exposeBufferForWriting];
-					for(sample = 0; sample < frameCount * [self pcmFormat].mChannelsPerFrame; ++sample) {
-						*alias16++ = (int16_t)OSSwapHostToBigInt16((int16_t)(intBuffer[sample] >> shift));
-					}
-						
-					[buffer wroteBytes:frameCount * [self pcmFormat].mChannelsPerFrame * sizeof(int16_t)];
-					
-					break;
-					
-				case 24:
-					
-					// Convert to big endian byte order
-					alias8 = [buffer exposeBufferForWriting];
-					for(sample = 0; sample < frameCount * [self pcmFormat].mChannelsPerFrame; ++sample) {
-						audioSample	= (uint32_t)intBuffer[sample] >> shift;
-						*alias8++	= (int8_t)(audioSample >> 16);
-						*alias8++	= (int8_t)(audioSample >> 8);
-						*alias8++	= (int8_t)audioSample;
-					}
-						
-					[buffer wroteBytes:frameCount * [self pcmFormat].mChannelsPerFrame * 3 * sizeof(int8_t)];
-					
-					break;
-					
-				case 32:
-					
-					// Convert to big endian byte order
-					alias32 = [buffer exposeBufferForWriting];
-					for(sample = 0; sample < frameCount * [self pcmFormat].mChannelsPerFrame; ++sample) {
-						*alias32++ = OSSwapHostToBigInt32(intBuffer[sample] >> shift);
-					}
-						
-					[buffer wroteBytes:frameCount * [self pcmFormat].mChannelsPerFrame * sizeof(int32_t)];
-					
-					break;
-					
-				default:
-					@throw [NSException exceptionWithName:@"IllegalInputException" reason:@"Sample size not supported" userInfo:nil]; 
-					break;	
-			}			
+			unsigned channels = [self pcmFormat].mChannelsPerFrame;
+			frameCount = sf_readf_int(_sf, intBuffer, SF_INPUT_BUFFER_LEN / channels);
+			if(sf_error(_sf))
+				[NSException raise:@"AudioReadError" format:@"%s", sf_strerror(_sf)];
+			size_t bytes = [self pcmFormat].mBitsPerChannel / 8;
+			if(frameCount > 0) {
+				MaxPackSndfilePCM([buffer exposeBufferForWriting], intBuffer, frameCount * channels, bytes);
+				[buffer wroteBytes:frameCount * channels * bytes];
+			}
 		}
 	}
 }

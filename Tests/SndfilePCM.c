@@ -1,0 +1,17 @@
+#include "../Decoders/SndfilePCM.h"
+#include <assert.h>
+#include <limits.h>
+#include <string.h>
+
+int main(void)
+{
+	const int samples[] = {0x12345678, INT_MIN, -1, 0x00010000};
+	const uint8_t expected[][4] = {{0x12,0x34,0x56,0x78}, {0x80,0,0,0}, {255,255,255,255}, {0,1,0,0}};
+	for(size_t width = 1; width <= 4; ++width) {
+		uint8_t output[17] = {0};
+		MaxPackSndfilePCM(output, samples, 4, width);
+		for(size_t i = 0; i < 4; ++i)
+			assert(memcmp(output + i * width, expected[i], width) == 0);
+		assert(output[4 * width] == 0);
+	}
+}
