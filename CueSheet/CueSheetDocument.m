@@ -378,14 +378,14 @@
 							
 							// Fill in frame counts
 							if(0 < i) {
-								NSUInteger frameCount = (block->data.cue_sheet.tracks[i].offset - 1) - block->data.cue_sheet.tracks[i - 1].offset;
+								NSUInteger frameCount = block->data.cue_sheet.tracks[i].offset - block->data.cue_sheet.tracks[i - 1].offset;
 								[[self objectInTracksAtIndex:(i - 1)] setFrameCount:(UInt32)frameCount];
 							}
 							
 							// Special handling for the last audio track
 							// FIXME: Is it safe the assume the lead out will always be the final track in the cue sheet?
 							if(i == block->data.cue_sheet.num_tracks - 1 - 1) {
-								NSUInteger frameCount = streamInfo.total_samples - block->data.cue_sheet.tracks[i].offset + 1;
+								NSUInteger frameCount = streamInfo.total_samples - block->data.cue_sheet.tracks[i].offset;
 								[newTrack setFrameCount:(UInt32)frameCount];
 							}
 							
