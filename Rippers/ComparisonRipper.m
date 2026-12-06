@@ -235,17 +235,10 @@
 	BitArray			*sectorStatus		= nil;
 	Rip					*masterRip			= nil;
 	Rip					*rip				= nil;
-	Rip					*master				= nil;
-	Rip					*comparator			= nil;
 	NSDate				*phaseStartTime		= nil;
-	BOOL				gotMatch;
 	NSUInteger			i, j, k;
 	NSUInteger			sector;
 	NSUInteger			sectorIndex;
-	NSUInteger			masterIndex;
-	NSUInteger			comparatorIndex;
-	NSUInteger			matchCount;
-	unsigned char		*masterHash;
 	NSUInteger			blockEnd;
 	NSUInteger			retries;
 	NSUInteger			blockPadding;
@@ -414,76 +407,14 @@
 					continue;
 				}
 
-				// Use each rip as a "master", comparing the hash for the sector in question
-				// to every other rip we've generated that contains the sector
-				for(masterIndex = 0; masterIndex < [rips count] && NO == [sectorStatus valueAtIndex:sectorIndex]; ++masterIndex) {
-					
-					matchCount = 0;
-					master = [rips objectAtIndex:masterIndex];
-					
-					// Skip this rip if it doesn't contain the sector of interest
-					if(NO == [master containsSector:sector]) {
-						continue;
-					}
-					
-					// Skip this rip if a C2 error was detected for the sector of interest
-					if([self useC2] && [master sectorHasError:sector]) {
-						continue;
-					}
-
-					// Determine whether to compare based on SHA-256 hash or the sector's data
-					if([self useHashes]) {
-						masterHash = [master hashForSector:sector];
-					}
-					else {
-						[master getBytes:sectorBuffer forSector:sector];
-					}
-					
-					for(comparatorIndex = 0; comparatorIndex < [rips count] && NO == [sectorStatus valueAtIndex:sectorIndex]; ++comparatorIndex) {
-												
-						comparator = [rips objectAtIndex:comparatorIndex];
-						
-						// Skip this rip if it doesn't contain the sector of interest
-						if(NO == [comparator containsSector:sector]) {
-							continue;
-						}
-						
-						// Skip this rip if a C2 error was detected for the sector of interest
-						if([self useC2] && [comparator sectorHasError:sector]) {
-							continue;
-						}
-						
-						// Determine if the two sectors are equal
-						gotMatch = NO;
-						if([self useHashes]) {
-							gotMatch = [comparator sector:sector hasHash:masterHash];
-						}
-						else {
-							gotMatch = [comparator sector:sector matchesSector:sectorBuffer];
-						}
-						
-						// If the sectors are equal (hashes or raw bytes), increment the match count
-						// (don't compare to ourselves but ensure a match)
-						if(masterIndex == comparatorIndex || gotMatch) {
-							++matchCount;
-							
-							//NSLog(@"Sector %i matches in rips %02i and %02i (%i)", sector, masterIndex, comparatorIndex, matchCount);
-							
-							// We've found the required number of matches- save this sector
-							if([self requiredMatches] == matchCount) {
-								
-								// We only need to grab the sector's raw bytes if are comparing by hash
-								if([self useHashes]) {
-									[master getBytes:sectorBuffer forSector:sector];
-								}
-								
-								[masterRip setBytes:sectorBuffer forSector:sector];
-								[sectorStatus setValue:YES forIndex:sectorIndex];
-							}
-						}
-					}
+				Rip *verified = [Rip verifiedReadForSector:sector reads:rips requiredMatches:[self requiredMatches]
+				                                    useC2:[self useC2] useHashes:[self useHashes]];
+				if(verified) {
+					[verified getBytes:sectorBuffer forSector:sector];
+					[masterRip setBytes:sectorBuffer forSector:sector];
+					[sectorStatus setValue:YES forIndex:sectorIndex];
 				}
-				
+
 				// Distributed Object calls are expensive, so only perform them every few iterations
 				if(0 == iterations % MAX_DO_POLL_FREQUENCY) {
 					

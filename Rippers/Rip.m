@@ -129,6 +129,33 @@
 	return _hashes[[_sectorRange indexForSector:sector]];
 }
 
++ (Rip *)verifiedReadForSector:(NSUInteger)sector reads:(NSArray *)reads
+              requiredMatches:(NSUInteger)required useC2:(BOOL)useC2 useHashes:(BOOL)useHashes
+{
+	for(NSUInteger i = 0; i < [reads count]; ++i) {
+		Rip *candidate = [reads objectAtIndex:i];
+		if(![candidate containsSector:sector] || (useC2 && [candidate sectorHasError:sector]))
+			continue;
+		NSUInteger matches = 1;
+		uint8_t bytes[kCDSectorSizeCDDA];
+		unsigned char *hash = NULL;
+		if(useHashes)
+			hash = [candidate hashForSector:sector];
+		else
+			[candidate getBytes:bytes forSector:sector];
+		for(NSUInteger j = i + 1; matches < required && j < [reads count]; ++j) {
+			Rip *other = [reads objectAtIndex:j];
+			if(![other containsSector:sector] || (useC2 && [other sectorHasError:sector]))
+				continue;
+			if(useHashes ? [other sector:sector hasHash:hash] : [other sector:sector matchesSector:bytes])
+				++matches;
+		}
+		if(matches == required)
+			return candidate;
+	}
+	return nil;
+}
+
 - (BOOL)				sector:(NSUInteger)sector hasHash:(unsigned char *)hash
 {
 	return (0 == memcmp(hash, [self hashForSector:sector], 32/*[self hashLength]*/));

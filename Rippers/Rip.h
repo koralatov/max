@@ -53,6 +53,10 @@
 - (NSUInteger)			hashLength;
 - (unsigned char *)		hashForSector:(NSUInteger)sector;
 
+// Find a read with the required number of matching observations.
++ (Rip *)verifiedReadForSector:(NSUInteger)sector reads:(NSArray *)reads
+              requiredMatches:(NSUInteger)required useC2:(BOOL)useC2 useHashes:(BOOL)useHashes;
+
 // Sector equality testing
 - (BOOL)				sector:(NSUInteger)sector hasHash:(unsigned char *)hash;
 - (BOOL)				sector:(NSUInteger)sector matchesSector:(void *)data;
