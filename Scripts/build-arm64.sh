@@ -23,6 +23,7 @@ done
 for header in fixed.h mad.h; do
     sed -i '' 's/^# define FPM_INTEL$/# define FPM_64BIT/' "$sources/MAD/libmad-0.15.1b/$header"
 done
+printf '\n#include <math.h>\n' >> "$sources/shorten/shorten_Prefix.pch"
 for file in include/shn.h src/wave.c; do
     sed -i '' -E 's/(^|[^[:alnum:]_])uint([^[:alnum:]_]|$)/\1unsigned int\2/g' "$sources/shorten/shorten/$file"
 done
@@ -52,8 +53,10 @@ fi
 
 # Sparkle 1 retains the SUUpdater class used by the existing nibs.
 if [[ ! -d "$products/Sparkle.framework" ]]; then
-    git clone --branch 1.27.1 --depth 1 https://github.com/sparkle-project/Sparkle.git "$build/Sparkle"
-    xcodebuild -project "$build/Sparkle/Sparkle.xcodeproj" -scheme Sparkle "${settings[@]}" build
+    archive="$build/Sparkle-1.27.1.tar.xz"
+    curl -fL --retry 3 https://github.com/sparkle-project/Sparkle/releases/download/1.27.1/Sparkle-1.27.1.tar.xz -o "$archive"
+    echo "20d729f8ca4d07911da31fe0296880cd3176b71738deaf2b7f8de2d96cf63f4e  $archive" | shasum -a 256 -c -
+    tar -xf "$archive" -C "$products" ./Sparkle.framework
 fi
 
 # The app's copy phase references the frameworks relative to the project.
