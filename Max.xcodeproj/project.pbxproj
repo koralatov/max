@@ -134,7 +134,6 @@
 		8C53021B0A05D5D800890518 /* TaggingToolbarImage.png in Resources */ = {isa = PBXBuildFile; fileRef = 8C5302050A05D5D800890518 /* TaggingToolbarImage.png */; };
 		8C53021C0A05D5D800890518 /* TrackInfoToolbarImage.png in Resources */ = {isa = PBXBuildFile; fileRef = 8C5302060A05D5D800890518 /* TrackInfoToolbarImage.png */; };
 		8C5302250A05D66A00890518 /* CoreAudioUtilities.m in Sources */ = {isa = PBXBuildFile; fileRef = 8C5302200A05D66A00890518 /* CoreAudioUtilities.m */; };
-		8C5302260A05D66A00890518 /* sha256-stdenis.c in Sources */ = {isa = PBXBuildFile; fileRef = 8C5302210A05D66A00890518 /* sha256-stdenis.c */; };
 		8C5302280A05D66A00890518 /* UtilityFunctions.m in Sources */ = {isa = PBXBuildFile; fileRef = 8C5302230A05D66A00890518 /* UtilityFunctions.m */; };
 		8C5302320A05D6D800890518 /* Drive.m in Sources */ = {isa = PBXBuildFile; fileRef = 8C53022C0A05D6D800890518 /* Drive.m */; };
 		8C5302340A05D6D800890518 /* SectorRange.m in Sources */ = {isa = PBXBuildFile; fileRef = 8C53022E0A05D6D800890518 /* SectorRange.m */; };
@@ -566,7 +565,6 @@
 		8C5302060A05D5D800890518 /* TrackInfoToolbarImage.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = TrackInfoToolbarImage.png; sourceTree = "<group>"; };
 		8C53021F0A05D66A00890518 /* CoreAudioUtilities.h */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.c.h; path = CoreAudioUtilities.h; sourceTree = "<group>"; };
 		8C5302200A05D66A00890518 /* CoreAudioUtilities.m */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.c.objc; path = CoreAudioUtilities.m; sourceTree = "<group>"; };
-		8C5302210A05D66A00890518 /* sha256-stdenis.c */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.c.c; path = "sha256-stdenis.c"; sourceTree = "<group>"; };
 		8C5302220A05D66A00890518 /* UtilityFunctions.h */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.c.h; path = UtilityFunctions.h; sourceTree = "<group>"; };
 		8C5302230A05D66A00890518 /* UtilityFunctions.m */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.c.objc; path = UtilityFunctions.m; sourceTree = "<group>"; };
 		8C53022B0A05D6D800890518 /* Drive.h */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.c.h; path = Drive.h; sourceTree = "<group>"; };
@@ -1085,7 +1083,6 @@
 				8CF0E8C40B0C21570018F871 /* ImageAndTextCell.m */,
 				8C74F8900A0B307E002260CF /* ServicesProvider.h */,
 				8C74F8910A0B307E002260CF /* ServicesProvider.m */,
-				8C5302210A05D66A00890518 /* sha256-stdenis.c */,
 				8C5302220A05D66A00890518 /* UtilityFunctions.h */,
 				8C5302230A05D66A00890518 /* UtilityFunctions.m */,
 			);
@@ -1609,7 +1606,6 @@
 				8C5300D00A05D18F00890518 /* RipperController.m in Sources */,
 				8C5301A30A05D2DB00890518 /* CompactDiscController.m in Sources */,
 				8C5302250A05D66A00890518 /* CoreAudioUtilities.m in Sources */,
-				8C5302260A05D66A00890518 /* sha256-stdenis.c in Sources */,
 				8C5302280A05D66A00890518 /* UtilityFunctions.m in Sources */,
 				8C5302320A05D6D800890518 /* Drive.m in Sources */,
 				8C5302340A05D6D800890518 /* SectorRange.m in Sources */,

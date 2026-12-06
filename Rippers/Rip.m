@@ -21,8 +21,7 @@
 
 #include <IOKit/storage/IOCDTypes.h>
 
-/* sha-256 a block of memory */
-void sha_memory(unsigned char *buf, int len, unsigned char *hash);
+#include <CommonCrypto/CommonDigest.h>
 
 @interface Rip (Private)
 - (void)				setFirstSector:(NSUInteger)sector;
@@ -286,7 +285,7 @@ void sha_memory(unsigned char *buf, int len, unsigned char *hash);
 			memcpy(sector, buffer + (kCDSectorSizeCDDA * i), kCDSectorSizeCDDA);
 			
 			// Compute the SHA-256 for the sector
-			sha_memory(sector, kCDSectorSizeCDDA, hash);
+			CC_SHA256(sector, kCDSectorSizeCDDA, hash);
 			
 			// Allocate space for the hash
 			_hashes[arrayIndex] = calloc(32, sizeof(unsigned char));
