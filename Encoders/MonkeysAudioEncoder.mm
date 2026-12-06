@@ -20,7 +20,6 @@
 
 #include <mac/All.h>
 #include <mac/MACLib.h>
-#include <mac/APECompress.h>
 #include <mac/CharacterHelper.h>
 
 #include <CoreAudio/CoreAudioTypes.h>
@@ -136,7 +135,7 @@
 		chars = APE::CAPECharacterHelper::GetUTF16FromANSI([filename fileSystemRepresentation]);
 		NSAssert(NULL != chars, NSLocalizedStringFromTable(@"Unable to allocate memory.", @"Exceptions", @""));
 		
-		result = FillWaveFormatEx(&formatDesc, (int)[decoder pcmFormat].mSampleRate, [decoder pcmFormat].mBitsPerChannel, [decoder pcmFormat].mChannelsPerFrame);
+		result = FillWaveFormatEx(&formatDesc, WAVE_FORMAT_PCM, (int)[decoder pcmFormat].mSampleRate, [decoder pcmFormat].mBitsPerChannel, [decoder pcmFormat].mChannelsPerFrame);
 		NSAssert(ERROR_SUCCESS == result, NSLocalizedStringFromTable(@"Unable to initialize the Monkey's Audio compressor.", @"Exceptions", @""));
 		
 		// Start the compressor

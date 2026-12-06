@@ -87,7 +87,7 @@
 	CircularBuffer		*buffer				= [self pcmBuffer];
 	int					result;
 	APE::intn			blockSize;
-	APE::intn			samplesRead;
+	APE::int64			samplesRead;
 	void				*rawBuffer;
 
 	
@@ -96,7 +96,7 @@
 
 	rawBuffer	= [buffer exposeBufferForWriting];
 	
-	result		= SELF_DECOMPRESSOR->GetData((char *)rawBuffer, [buffer freeSpaceAvailable] / blockSize, &samplesRead);
+	result		= SELF_DECOMPRESSOR->GetData((unsigned char *)rawBuffer, [buffer freeSpaceAvailable] / blockSize, &samplesRead);
 	NSAssert(ERROR_SUCCESS == result, @"Monkey's Audio invalid checksum.");
 
 	// Convert host-ordered data to big-endian

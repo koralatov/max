@@ -27,8 +27,20 @@ for file in include/shn.h src/wave.c; do
     sed -i '' -E 's/(^|[^[:alnum:]_])uint([^[:alnum:]_]|$)/\1unsigned int\2/g' "$sources/shorten/shorten/$file"
 done
 
+# The legacy MP4 sources already have a global-scope template definition.
+for file in bmff/typebmff.cpp itmf/type.cpp; do
+    sed -i '' 's/^#if defined( _MSC_VER )$/#if defined( _MSC_VER ) || defined(__clang__)/' "$sources/mp4v2/mp4v2-src/src/$file"
+done
+
+sdk="$build/AudioXCFrameworks"
+if [[ ! -d "$sdk/.git" ]]; then
+    git clone https://github.com/sbooth/AudioXCFrameworks.git "$sdk"
+fi
+git -C "$sdk" checkout --detach 03caaf2617f2eed0c705faf36e4206b59162456b
+xcodebuild -project "$sdk/mac/mac.xcodeproj" -target MAC "${settings[@]}" PRODUCT_NAME=mac build
+
 failed=()
-for codec in ogg flac vorbis speex wavpack lame MAD mpcdec sndfile mac mp4v2 taglib cuetools discid shorten cdparanoia; do
+for codec in ogg flac vorbis speex wavpack lame MAD mpcdec sndfile mp4v2 taglib cuetools discid shorten cdparanoia; do
     if ! xcodebuild -project "$sources/$codec/$codec.xcodeproj" "${settings[@]}" build; then
         failed+=("$codec")
     fi
