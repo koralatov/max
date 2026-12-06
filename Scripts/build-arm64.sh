@@ -16,9 +16,20 @@ settings=(-configuration Release -sdk macosx ARCHS=arm64 ONLY_ACTIVE_ARCH=NO
           CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR="$products"
           FRAMEWORK_SEARCH_PATHS="$products")
 
+failed=()
 for codec in ogg flac vorbis speex wavpack lame MAD mpcdec sndfile mac mp4v2 taglib cuetools discid shorten cdparanoia; do
-    xcodebuild -project "$sources/$codec/$codec.xcodeproj" "${settings[@]}" build
+    flags=()
+    if [[ "$codec" == lame ]]; then
+        flags+=("OTHER_CFLAGS=\$(inherited) -include stdlib.h -include string.h")
+    fi
+    if ! xcodebuild -project "$sources/$codec/$codec.xcodeproj" "${settings[@]}" ${flags[@]+"${flags[@]}"} build; then
+        failed+=("$codec")
+    fi
 done
+if (( ${#failed[@]} )); then
+    echo "Framework builds failed: ${failed[*]}" >&2
+    exit 1
+fi
 
 # Sparkle 1 retains the SUUpdater class used by the existing nibs.
 if [[ ! -d "$products/Sparkle.framework" ]]; then
