@@ -1,4 +1,5 @@
 #include "../Decoders/SndfilePCM.h"
+#include "../Encoders/FLACSamples.h"
 #include <assert.h>
 #include <limits.h>
 #include <string.h>
@@ -13,5 +14,11 @@ int main(void)
 		for(size_t i = 0; i < 4; ++i)
 			assert(memcmp(output + i * width, expected[i], width) == 0);
 		assert(output[4 * width] == 0);
+		int32_t decoded[4];
+		MaxUnpackFLACSamples(output, decoded, 4, width);
+		assert(decoded[0] == (int32_t)(0x12345678u >> (32 - 8 * width)));
+		assert(decoded[1] == -(INT64_C(1) << (8 * width - 1)));
+		assert(decoded[2] == -1);
+		assert(decoded[3] == (int32_t)(0x00010000u >> (32 - 8 * width)));
 	}
 }

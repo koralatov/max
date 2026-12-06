@@ -30,10 +30,10 @@
 #import "StopException.h"
 
 #import "UtilityFunctions.h"
+#include "FLACSamples.h"
 
 @interface OggFLACEncoder (Private)
 - (void)	parseSettings;
-- (void)	encodeChunk:(const AudioBufferList *)chunk frameCount:(UInt32)frameCount;
 @end
 
 @implementation OggFLACEncoder
@@ -58,6 +58,7 @@
 {
 	NSDate							*startTime					= [NSDate date];
 	unsigned long					iterations					= 0;
+	FLAC__int32 *samples = NULL;
 	AudioBufferList					bufferList;
 	ssize_t							bufferLen					= 0;
 	UInt32							bufferByteSize				= 0;
@@ -130,6 +131,10 @@
 		}
 		
 		bufferByteSize = bufferList.mBuffers[0].mDataByteSize;
+		size_t sampleWidth = _sourceBitsPerChannel / 8;
+		samples = calloc(bufferByteSize / sampleWidth, sizeof(*samples));
+		if(!samples)
+			[NSException raise:NSMallocException format:@"Unable to allocate FLAC sample buffer"];
 		NSAssert(NULL != bufferList.mBuffers[0].mData, NSLocalizedStringFromTable(@"Unable to allocate memory.", @"Exceptions", @""));
 		
 		// Create the Ogg FLAC encoder
@@ -212,7 +217,10 @@
 			}
 			
 			// Encode the PCM data
-			[self encodeChunk:&bufferList frameCount:frameCount];
+			MaxUnpackFLACSamples(bufferList.mBuffers[0].mData, samples,
+			                     (size_t)frameCount * bufferList.mBuffers[0].mNumberChannels, sampleWidth);
+			if(!FLAC__stream_encoder_process_interleaved(_flac, samples, frameCount))
+				[NSException raise:@"AudioWriteError" format:@"FLAC encoding failed: %s", FLAC__stream_encoder_get_resolved_state_string(_flac)];
 			
 			// Update status
 			framesToRead -= frameCount;
@@ -254,6 +262,7 @@
 			FLAC__stream_encoder_delete(_flac);
 		}
 		
+		free(samples);
 		free(bufferList.mBuffers[0].mData);
 	}	
 
@@ -284,98 +293,5 @@
 	_maxLPCOrder			= [[settings objectForKey:@"maxLPCOrder"] intValue];
 	_padding				= [[settings objectForKey:@"padding"] unsignedIntValue];
 }
-
-- (void) encodeChunk:(const AudioBufferList *)chunk frameCount:(UInt32)frameCount
-{
-	FLAC__bool		result;
-	
-	int32_t			**buffer				= NULL;
-	
-	int8_t			*buffer8				= NULL;
-	int16_t			*buffer16				= NULL;
-	int32_t			*buffer32				= NULL;
-	
-	int32_t			constructedSample;
-	
-	unsigned		wideSample;
-	unsigned		sample, channel;
-	
-	@try {
-		// Allocate the FLAC buffer
-		buffer = calloc(chunk->mBuffers[0].mNumberChannels, sizeof(int32_t *));
-		NSAssert(NULL != buffer, NSLocalizedStringFromTable(@"Unable to allocate memory.", @"Exceptions", @""));
-		
-		// Initialize each channel buffer to zero
-		for(channel = 0; channel < chunk->mBuffers[0].mNumberChannels; ++channel) {
-			buffer[channel] = NULL;
-		}
-		
-		// Allocate channel buffers
-		for(channel = 0; channel < chunk->mBuffers[0].mNumberChannels; ++channel) {
-			buffer[channel] = calloc(frameCount, sizeof(int32_t));
-			NSAssert(NULL != buffer[channel], NSLocalizedStringFromTable(@"Unable to allocate memory.", @"Exceptions", @""));
-		}
-		
-		// Split PCM data into channels and convert to 32-bit sample size for FLAC
-		switch(_sourceBitsPerChannel) {
-			
-			case 8:
-				buffer8 = chunk->mBuffers[0].mData;
-				for(wideSample = sample = 0; wideSample < frameCount; ++wideSample) {
-					for(channel = 0; channel < chunk->mBuffers[0].mNumberChannels; ++channel, ++sample) {
-						buffer[channel][wideSample] = (int32_t)buffer8[sample];
-					}
-				}
-				break;
-				
-			case 16:
-				buffer16 = chunk->mBuffers[0].mData;
-				for(wideSample = sample = 0; wideSample < frameCount; ++wideSample) {
-					for(channel = 0; channel < chunk->mBuffers[0].mNumberChannels; ++channel, ++sample) {
-						buffer[channel][wideSample] = (int32_t)(int16_t)OSSwapBigToHostInt16(buffer16[sample]);
-					}
-				}
-				break;
-				
-			case 24:
-				buffer8 = chunk->mBuffers[0].mData;
-				for(wideSample = sample = 0; wideSample < frameCount; ++wideSample) {
-					for(channel = 0; channel < chunk->mBuffers[0].mNumberChannels; ++channel) {						
-						constructedSample = (int8_t)*buffer8++; constructedSample <<= 8;
-						constructedSample |= (uint8_t)*buffer8++; constructedSample <<= 8;
-						constructedSample |= (uint8_t)*buffer8++;
-						
-						buffer[channel][wideSample] = constructedSample;
-					}
-				}
-				break;
-
-			case 32:
-				buffer32 = chunk->mBuffers[0].mData;
-				for(wideSample = sample = 0; wideSample < frameCount; ++wideSample) {
-					for(channel = 0; channel < chunk->mBuffers[0].mNumberChannels; ++channel, ++sample) {
-						buffer[channel][wideSample] = (int32_t)OSSwapBigToHostInt32(buffer32[sample]);
-					}
-				}
-				break;
-				
-			default:
-				@throw [NSException exceptionWithName:@"IllegalInputException" reason:@"Sample size not supported" userInfo:nil]; 
-				break;
-		}
-		
-		// Encode the chunk
-		result = FLAC__stream_encoder_process(_flac, (const FLAC__int32 * const *)buffer, frameCount);
-		NSAssert1(YES == result, @"FLAC__stream_encoder_process failed: %s", FLAC__stream_encoder_get_resolved_state_string(_flac));
-	}
-	
-	@finally {
-		for(channel = 0; channel < chunk->mBuffers[0].mNumberChannels; ++channel) {
-			free(buffer[channel]);
-		}
-		free(buffer);
-	}
-	
-}	
 
 @end
