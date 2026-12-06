@@ -77,7 +77,7 @@ static ComponentVersionsController *sharedController = nil;
 		
 		_flacVersion		= [NSString stringWithFormat:@"FLAC %s", FLAC__VERSION_STRING];
 		_lameVersion		= [NSString stringWithFormat:@"LAME %s", get_lame_version()];
-		_macVersion			= [NSString stringWithFormat:@"Monkey's Audio %@", [NSString stringWithWideString:MAC_VERSION_STRING]];
+		_macVersion			= [NSString stringWithFormat:@"Monkey's Audio %@", [NSString stringWithWideString:APE_VER_FILE_VERSION_STR_WIDE]];
 
 		if(NULL != speexVersion) {
 			_speexVersion		= [NSString stringWithCString:speexVersion encoding:NSASCIIStringEncoding];

@@ -18,6 +18,7 @@
 
 #import "MonkeysAudioEncoder.h"
 
+#include "../Utilities/ApePCM.h"
 #include <mac/All.h>
 #include <mac/MACLib.h>
 #include <mac/CharacterHelper.h>
@@ -45,7 +46,7 @@
 - (id) init
 {	
 	if((self = [super init])) {
-		_compressionLevel	= COMPRESSION_LEVEL_NORMAL;
+		_compressionLevel	= APE_COMPRESSION_LEVEL_NORMAL;
 	}
 	
 	return self;
@@ -139,7 +140,7 @@
 		NSAssert(ERROR_SUCCESS == result, NSLocalizedStringFromTable(@"Unable to initialize the Monkey's Audio compressor.", @"Exceptions", @""));
 		
 		// Start the compressor
-		result = _compressor->Start(chars, &formatDesc, totalFrames * [decoder pcmFormat].mBytesPerFrame, _compressionLevel, NULL, 0);
+		result = _compressor->Start(chars, &formatDesc, false, totalFrames * [decoder pcmFormat].mBytesPerFrame, _compressionLevel, NULL, 0);
 		NSAssert(ERROR_SUCCESS == result, NSLocalizedStringFromTable(@"Unable to start the Monkey's Audio compressor.", @"Exceptions", @""));
 		
 		// Iteratively get the PCM data and encode it
@@ -184,7 +185,8 @@
 		}
 		
 		// Finish up the compression process
-		_compressor->Finish(NULL, 0, 0);
+		if(_compressor->Finish(NULL, 0, 0) != ERROR_SUCCESS)
+			[NSException raise:@"AudioWriteError" format:@"Unable to finish Monkey’s Audio output"];
 	}
 	
 	
@@ -226,68 +228,21 @@
 	
 	level = [[settings objectForKey:@"compressionLevel"] intValue];
 	switch(level) {
-		case MAC_COMPRESSION_LEVEL_FAST:		_compressionLevel = COMPRESSION_LEVEL_FAST;				break;
-		case MAC_COMPRESSION_LEVEL_NORMAL:		_compressionLevel = COMPRESSION_LEVEL_NORMAL;			break;
-		case MAC_COMPRESSION_LEVEL_HIGH:		_compressionLevel = COMPRESSION_LEVEL_HIGH;				break;
-		case MAC_COMPRESSION_LEVEL_EXTRA_HIGH:	_compressionLevel = COMPRESSION_LEVEL_EXTRA_HIGH;		break;
-		case MAC_COMPRESSION_LEVEL_INSANE:		_compressionLevel = COMPRESSION_LEVEL_INSANE;			break;
-		default:								_compressionLevel = COMPRESSION_LEVEL_NORMAL;			break;
+		case MAC_COMPRESSION_LEVEL_FAST:		_compressionLevel = APE_COMPRESSION_LEVEL_FAST;				break;
+		case MAC_COMPRESSION_LEVEL_NORMAL:		_compressionLevel = APE_COMPRESSION_LEVEL_NORMAL;			break;
+		case MAC_COMPRESSION_LEVEL_HIGH:		_compressionLevel = APE_COMPRESSION_LEVEL_HIGH;				break;
+		case MAC_COMPRESSION_LEVEL_EXTRA_HIGH:	_compressionLevel = APE_COMPRESSION_LEVEL_EXTRA_HIGH;		break;
+		case MAC_COMPRESSION_LEVEL_INSANE:		_compressionLevel = APE_COMPRESSION_LEVEL_INSANE;			break;
+		default:								_compressionLevel = APE_COMPRESSION_LEVEL_NORMAL;			break;
 	}
 }
 
 - (void) compressChunk:(const AudioBufferList *)chunk frameCount:(UInt32)frameCount;
 {
-	//	uint8_t			*buffer8				= NULL;
-	uint16_t		*buffer16				= NULL;
-	uint32_t		*buffer32				= NULL;
-	unsigned		wideSample;
-	unsigned		sample, channel;
-	APE::int64		result;
-	
-	// Convert MAC buffer to host endian byte order
-	switch(_sourceBitsPerChannel) {
-		
-		case 8:
-			/*			buffer8 = (uint8_t *)chunk->mBuffers[0].mData;
-			for(wideSample = sample = 0; wideSample < frameCount; ++wideSample) {
-				for(channel = 0; channel < chunk->mBuffers[0].mNumberChannels; ++channel, ++sample) {
-					buffer8[sample] = buffer8[sample];
-				}
-			}*/
-			break;
-			
-		case 16:
-			buffer16 = (uint16_t *)chunk->mBuffers[0].mData;
-			for(wideSample = sample = 0; wideSample < frameCount; ++wideSample) {
-				for(channel = 0; channel < chunk->mBuffers[0].mNumberChannels; ++channel, ++sample) {
-					buffer16[sample] = OSSwapBigToHostInt16(buffer16[sample]);
-				}
-			}
-				break;
-			
-		case 24:
-			/*			buffer8 = (uint8_t *)chunk->mBuffers[0].mData;
-			for(wideSample = sample = 0; wideSample < frameCount; ++wideSample) {
-				for(channel = 0; channel < chunk->mBuffers[0].mNumberChannels; ++channel, ++sample) {
-					buffer8[sample] = buffer8[sample];
-				}
-			}*/
-			break;
-			
-		case 32:
-			buffer32 = (uint32_t *)chunk->mBuffers[0].mData;
-			for(wideSample = sample = 0; wideSample < frameCount; ++wideSample) {
-				for(channel = 0; channel < chunk->mBuffers[0].mNumberChannels; ++channel, ++sample) {
-					buffer32[sample] = OSSwapBigToHostInt32(buffer32[sample]);
-				}
-			}
-				break;
-			
-		default:
-			@throw [NSException exceptionWithName:@"IllegalInputException" reason:@"Sample size not supported" userInfo:nil]; 
-			break;				
-	}
-	
+	APE::int64 result;
+	MaxConvertApePCM((uint8_t *)chunk->mBuffers[0].mData, (size_t)frameCount * chunk->mBuffers[0].mNumberChannels,
+	                 _sourceBitsPerChannel / 8);
+
 	// Compress the chunk
 	result = _compressor->AddData((unsigned char *)chunk->mBuffers[0].mData, frameCount * _sourceBytesPerFrame);
 	NSAssert(ERROR_SUCCESS == result, NSLocalizedStringFromTable(@"Monkey's Audio compressor error.", @"Exceptions", @""));

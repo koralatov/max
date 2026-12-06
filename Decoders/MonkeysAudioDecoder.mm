@@ -19,6 +19,7 @@
 #import "MonkeysAudioDecoder.h"
 #import "CircularBuffer.h"
 
+#include "../Utilities/ApePCM.h"
 #include <mac/All.h>
 #include <mac/MACLib.h>
 #include <mac/IO.h>
@@ -37,7 +38,7 @@
 		APE::str_utfn *chars = APE::CAPECharacterHelper::GetUTF16FromANSI([[self filename] fileSystemRepresentation]);
 		NSAssert(NULL != chars, NSLocalizedStringFromTable(@"Unable to allocate memory.", @"Exceptions", @""));
 		
-		_decompressor = (void *)CreateIAPEDecompress(chars, &result);
+		_decompressor = (void *)CreateIAPEDecompress(chars, &result, true, false, false);
 		NSAssert(NULL != _decompressor && ERROR_SUCCESS == result, @"Unable to open the input file.");
 		
 		// Setup input format descriptor
@@ -48,6 +49,8 @@
 		_pcmFormat.mChannelsPerFrame	= (UInt32)SELF_DECOMPRESSOR->GetInfo(APE::APE_INFO_CHANNELS);
 		_pcmFormat.mBitsPerChannel		= (UInt32)SELF_DECOMPRESSOR->GetInfo(APE::APE_INFO_BITS_PER_SAMPLE);
 		
+		if(SELF_DECOMPRESSOR->GetInfo(APE::APE_INFO_FORMAT_FLAGS) & APE_FORMAT_FLAG_FLOATING_POINT)
+			[NSException raise:@"AudioFormatError" format:@"Floating-point APE input requires a float-preserving decoder"];
 		_pcmFormat.mBytesPerPacket		= (_pcmFormat.mBitsPerChannel / 8) * _pcmFormat.mChannelsPerFrame;
 		_pcmFormat.mFramesPerPacket		= 1;
 		_pcmFormat.mBytesPerFrame		= _pcmFormat.mBytesPerPacket * _pcmFormat.mFramesPerPacket;
@@ -96,14 +99,12 @@
 
 	rawBuffer	= [buffer exposeBufferForWriting];
 	
-	result		= SELF_DECOMPRESSOR->GetData((unsigned char *)rawBuffer, [buffer freeSpaceAvailable] / blockSize, &samplesRead);
+	APE::IAPEDecompress::APE_GET_DATA_PROCESSING processing = { false, false, false };
+	result		= SELF_DECOMPRESSOR->GetData((unsigned char *)rawBuffer, [buffer freeSpaceAvailable] / blockSize, &samplesRead, &processing);
 	NSAssert(ERROR_SUCCESS == result, @"Monkey's Audio invalid checksum.");
 
-	// Convert host-ordered data to big-endian
-#if __LITTLE_ENDIAN__
-	swab(rawBuffer, rawBuffer, samplesRead * blockSize);
-#endif
-	
+	MaxConvertApePCM((uint8_t *)rawBuffer, samplesRead * _pcmFormat.mChannelsPerFrame, _pcmFormat.mBitsPerChannel / 8);
+
 	[buffer wroteBytes:samplesRead * blockSize];
 }
 
