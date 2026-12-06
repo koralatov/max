@@ -1,0 +1,16 @@
+name: Audio integrity
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check PCM and sector storage on Apple Silicon
+        run: |
+          test "$(uname -m)" = arm64
+          clang -fsanitize=address,undefined Tests/SndfilePCM.c -o "$RUNNER_TEMP/pcm"
+          "$RUNNER_TEMP/pcm"
+          clang -fsanitize=address,undefined -IDrive -IRippers -framework Cocoa Tests/SectorIntegrity.m Drive/SectorRange.m Rippers/{BitArray,Rip}.m -o "$RUNNER_TEMP/sectors"
+          "$RUNNER_TEMP/sectors"
