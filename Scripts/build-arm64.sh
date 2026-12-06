@@ -16,13 +16,20 @@ settings=(-configuration Release -sdk macosx ARCHS=arm64 ONLY_ACTIVE_ARCH=NO
           CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR="$products"
           FRAMEWORK_SEARCH_PATHS="$products")
 
+# These changes apply only to the extracted, pinned dependency sources.
+for codec in lame cdparanoia; do
+    printf '\n#include <stdlib.h>\n#include <string.h>\n' >> "$sources/$codec/${codec}_Prefix.pch"
+done
+for header in fixed.h mad.h; do
+    sed -i '' 's/^# define FPM_INTEL$/# define FPM_64BIT/' "$sources/MAD/libmad-0.15.1b/$header"
+done
+for file in include/shn.h src/wave.c; do
+    sed -i '' -E 's/(^|[^[:alnum:]_])uint([^[:alnum:]_]|$)/\1unsigned int\2/g' "$sources/shorten/shorten/$file"
+done
+
 failed=()
 for codec in ogg flac vorbis speex wavpack lame MAD mpcdec sndfile mac mp4v2 taglib cuetools discid shorten cdparanoia; do
-    flags=()
-    if [[ "$codec" == lame ]]; then
-        flags+=("OTHER_CFLAGS=\$(inherited) -include stdlib.h -include string.h")
-    fi
-    if ! xcodebuild -project "$sources/$codec/$codec.xcodeproj" "${settings[@]}" ${flags[@]+"${flags[@]}"} build; then
+    if ! xcodebuild -project "$sources/$codec/$codec.xcodeproj" "${settings[@]}" build; then
         failed+=("$codec")
     fi
 done
