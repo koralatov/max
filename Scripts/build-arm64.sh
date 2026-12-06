@@ -33,6 +33,8 @@ for file in bmff/typebmff.cpp itmf/type.cpp; do
     sed -i '' 's/^#if defined( _MSC_VER )$/#if defined( _MSC_VER ) || defined(__clang__)/' "$sources/mp4v2/mp4v2-src/src/$file"
 done
 
+sed -i '' "s/if (pSlash != '/if (*pSlash != '/" "$sources/mp4v2/mp4v2-src/src/rtphint.cpp"
+
 sdk="$build/AudioXCFrameworks"
 if [[ ! -d "$sdk/.git" ]]; then
     git clone https://github.com/sbooth/AudioXCFrameworks.git "$sdk"
