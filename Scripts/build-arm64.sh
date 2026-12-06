@@ -45,9 +45,10 @@ if [[ ! -d "$sdk/.git" ]]; then
 fi
 git -C "$sdk" checkout --detach 03caaf2617f2eed0c705faf36e4206b59162456b
 xcodebuild -project "$sdk/mac/mac.xcodeproj" -target MAC "${settings[@]}" PRODUCT_NAME=mac build
+xcodebuild -project "$sdk/mpc/mpc.xcodeproj" -target mpc "${settings[@]}" build
 
 failed=()
-for codec in ogg flac vorbis speex wavpack lame MAD mpcdec sndfile mp4v2 taglib cuetools discid shorten cdparanoia; do
+for codec in ogg flac vorbis speex wavpack lame MAD sndfile mp4v2 taglib cuetools discid shorten cdparanoia; do
     if ! xcodebuild -project "$sources/$codec/$codec.xcodeproj" "${settings[@]}" build; then
         failed+=("$codec")
     fi
