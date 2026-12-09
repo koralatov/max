@@ -17,6 +17,10 @@ settings=(-quiet -configuration Release -sdk macosx ARCHS=arm64 ONLY_ACTIVE_ARCH
           FRAMEWORK_SEARCH_PATHS="$products")
 
 # These changes apply only to the extracted, pinned dependency sources.
+sed -i '' -e 's/0 < i <= cd->ntrack/0 < i \&\& i <= cd->ntrack/' \
+    -e 's/0 <= i < track->nindex/0 <= i \&\& i < track->nindex/' \
+    "$sources/cuetools/cuetools/src/lib/cd.c"
+
 for codec in lame cdparanoia; do
     printf '\n#include <stdlib.h>\n#include <string.h>\n' >> "$sources/$codec/${codec}_Prefix.pch"
 done
