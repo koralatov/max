@@ -45,11 +45,11 @@
 		_pcmFormat.mFormatID			= kAudioFormatLinearPCM;
 		_pcmFormat.mFormatFlags			= kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsBigEndian | kAudioFormatFlagIsPacked;
 		
-		_pcmFormat.mSampleRate			= SELF_DECOMPRESSOR->GetInfo(APE::APE_INFO_SAMPLE_RATE);
-		_pcmFormat.mChannelsPerFrame	= (UInt32)SELF_DECOMPRESSOR->GetInfo(APE::APE_INFO_CHANNELS);
-		_pcmFormat.mBitsPerChannel		= (UInt32)SELF_DECOMPRESSOR->GetInfo(APE::APE_INFO_BITS_PER_SAMPLE);
+		_pcmFormat.mSampleRate			= SELF_DECOMPRESSOR->GetInfo(APE::IAPEDecompress::APE_INFO_SAMPLE_RATE);
+		_pcmFormat.mChannelsPerFrame	= (UInt32)SELF_DECOMPRESSOR->GetInfo(APE::IAPEDecompress::APE_INFO_CHANNELS);
+		_pcmFormat.mBitsPerChannel		= (UInt32)SELF_DECOMPRESSOR->GetInfo(APE::IAPEDecompress::APE_INFO_BITS_PER_SAMPLE);
 		
-		if(SELF_DECOMPRESSOR->GetInfo(APE::APE_INFO_FORMAT_FLAGS) & APE_FORMAT_FLAG_FLOATING_POINT)
+		if(SELF_DECOMPRESSOR->GetInfo(APE::IAPEDecompress::APE_INFO_FORMAT_FLAGS) & APE_FORMAT_FLAG_FLOATING_POINT)
 			[NSException raise:@"AudioFormatError" format:@"Floating-point APE input requires a float-preserving decoder"];
 		_pcmFormat.mBytesPerPacket		= (_pcmFormat.mBitsPerChannel / 8) * _pcmFormat.mChannelsPerFrame;
 		_pcmFormat.mFramesPerPacket		= 1;
@@ -69,7 +69,7 @@
 
 - (NSString *)		sourceFormatDescription			{ return [NSString stringWithFormat:@"%@, %u channels, %u Hz", NSLocalizedStringFromTable(@"Monkey's Audio", @"General", @""), [self pcmFormat].mChannelsPerFrame, (unsigned)[self pcmFormat].mSampleRate]; }
 
-- (SInt64)			totalFrames						{ return SELF_DECOMPRESSOR->GetInfo(APE::APE_DECOMPRESS_TOTAL_BLOCKS); }
+- (SInt64)			totalFrames						{ return SELF_DECOMPRESSOR->GetInfo(APE::IAPEDecompress::APE_DECOMPRESS_TOTAL_BLOCKS); }
 //- (SInt64)			currentFrame					{ return _myCurrentFrame; }
 
 - (BOOL)			supportsSeeking					{ return YES; }
@@ -94,7 +94,7 @@
 	void				*rawBuffer;
 
 	
-	blockSize	= SELF_DECOMPRESSOR->GetInfo(APE::APE_INFO_BLOCK_ALIGN);
+	blockSize	= SELF_DECOMPRESSOR->GetInfo(APE::IAPEDecompress::APE_INFO_BLOCK_ALIGN);
 	NSAssert(0 != blockSize, @"Unable to determine the Monkey's Audio block size.");
 
 	rawBuffer	= [buffer exposeBufferForWriting];
