@@ -42,6 +42,7 @@
 #include <mac/MACLib.h>
 #include <mac/APETag.h>
 #include <mac/CharacterHelper.h>
+#include <memory>
 
 #include <wavpack/wavpack.h>
 
@@ -1242,7 +1243,7 @@
 {
 	AudioMetadata					*result					= [[AudioMetadata alloc] init];
 	APE::str_utfn					*chars					= NULL;
-	APE::str_utfn					*tagName				= NULL;
+	std::unique_ptr<APE::str_utfn[]> tagName;
 	APE::CAPETag					*f						= NULL;
 	APE::CAPETagField				*tag					= NULL;
 	
@@ -1254,109 +1255,109 @@
 		NSAssert(NULL != f, NSLocalizedStringFromTable(@"Unable to allocate memory.", @"Exceptions", @""));
 		
 		// Album title
-		tagName = [self customizeAPETag:@"ALBUM"];
-		tag = f->GetTagField(tagName);
+		tagName.reset([self customizeAPETag:@"ALBUM"]);
+		tag = f->GetTagField(tagName.get());
 		if(NULL != tag && tag->GetIsUTF8Text())
 			[result setAlbumTitle:[NSString stringWithUTF8String:tag->GetFieldValue()]];
-		free(tagName);
+
 		
 		// Artist
-		tagName = [self customizeAPETag:@"ARTIST"];
-		tag = f->GetTagField(tagName);
+		tagName.reset([self customizeAPETag:@"ARTIST"]);
+		tag = f->GetTagField(tagName.get());
 		if(NULL != tag && tag->GetIsUTF8Text())
 			[result setAlbumArtist:[NSString stringWithUTF8String:tag->GetFieldValue()]];
-		free(tagName);
+
 		
 		// Composer
-		tagName = [self customizeAPETag:@"COMPOSER"];
-		tag = f->GetTagField(tagName);
+		tagName.reset([self customizeAPETag:@"COMPOSER"]);
+		tag = f->GetTagField(tagName.get());
 		if(NULL != tag && tag->GetIsUTF8Text())
 			[result setAlbumComposer:[NSString stringWithUTF8String:tag->GetFieldValue()]];
-		free(tagName);
+
 		
 		// Genre
-		tagName = [self customizeAPETag:@"GENRE"];
-		tag = f->GetTagField(tagName);
+		tagName.reset([self customizeAPETag:@"GENRE"]);
+		tag = f->GetTagField(tagName.get());
 		if(NULL != tag && tag->GetIsUTF8Text())
 			[result setAlbumGenre:[NSString stringWithUTF8String:tag->GetFieldValue()]];
-		free(tagName);
+
 		
 		// Year
-		tagName = [self customizeAPETag:@"YEAR"];
-		tag = f->GetTagField(tagName);
+		tagName.reset([self customizeAPETag:@"YEAR"]);
+		tag = f->GetTagField(tagName.get());
 		if(NULL != tag && tag->GetIsUTF8Text())
 			[result setAlbumDate:[NSString stringWithUTF8String:tag->GetFieldValue()]];
-		free(tagName);
+
 		
 		// Comment
-		tagName = [self customizeAPETag:@"COMMENT"];
-		tag = f->GetTagField(tagName);
+		tagName.reset([self customizeAPETag:@"COMMENT"]);
+		tag = f->GetTagField(tagName.get());
 		if(NULL != tag && tag->GetIsUTF8Text())
 			[result setAlbumComment:[NSString stringWithUTF8String:tag->GetFieldValue()]];
-		free(tagName);
+
 		
 		// Track title
-		tagName = [self customizeAPETag:@"TITLE"];
-		tag = f->GetTagField(tagName);
+		tagName.reset([self customizeAPETag:@"TITLE"]);
+		tag = f->GetTagField(tagName.get());
 		if(NULL != tag && tag->GetIsUTF8Text()) {
 			[result setTrackTitle:[NSString stringWithUTF8String:tag->GetFieldValue()]];
 		}
-		free(tagName);
+
 		
 		// Track number
-		tagName = [self customizeAPETag:@"TRACK"];
-		tag = f->GetTagField(tagName);
+		tagName.reset([self customizeAPETag:@"TRACK"]);
+		tag = f->GetTagField(tagName.get());
 		if(NULL != tag && tag->GetIsUTF8Text())
 			[result setTrackNumber:[NSNumber numberWithInt:[[NSString stringWithUTF8String:tag->GetFieldValue()] intValue]]];
-		free(tagName);
+
 		
 		// Track total
-		tagName = [self customizeAPETag:@"TRACKTOTAL"];
-		tag = f->GetTagField(tagName);
+		tagName.reset([self customizeAPETag:@"TRACKTOTAL"]);
+		tag = f->GetTagField(tagName.get());
 		if(NULL != tag && tag->GetIsUTF8Text())
 			[result setTrackTotal:[NSNumber numberWithInt:[[NSString stringWithUTF8String:tag->GetFieldValue()] intValue]]];
-		free(tagName);
+
 		
 		// Disc number
-		tagName = [self customizeAPETag:@"DISCNUMBER"];
-		tag = f->GetTagField(tagName);
+		tagName.reset([self customizeAPETag:@"DISCNUMBER"]);
+		tag = f->GetTagField(tagName.get());
 		if(NULL != tag && tag->GetIsUTF8Text())
 			[result setDiscNumber:[NSNumber numberWithInt:[[NSString stringWithUTF8String:tag->GetFieldValue()] intValue]]];
-		free(tagName);
+
 		
 		// Discs in set
-		tagName = [self customizeAPETag:@"DISCTOTAL"];
-		tag = f->GetTagField(tagName);
+		tagName.reset([self customizeAPETag:@"DISCTOTAL"]);
+		tag = f->GetTagField(tagName.get());
 		if(NULL != tag && tag->GetIsUTF8Text())
 			[result setDiscTotal:[NSNumber numberWithInt:[[NSString stringWithUTF8String:tag->GetFieldValue()] intValue]]];
-		free(tagName);
+
 		
 		// Compilation
-		tagName = [self customizeAPETag:@"COMPILATION"];
-		tag = f->GetTagField(tagName);
+		tagName.reset([self customizeAPETag:@"COMPILATION"]);
+		tag = f->GetTagField(tagName.get());
 		if(NULL != tag && tag->GetIsUTF8Text())
 			[result setCompilation:[NSNumber numberWithBool:(BOOL)[[NSString stringWithUTF8String:tag->GetFieldValue()] intValue]]];
-		free(tagName);
+
 		
 		// ISRC
-		tagName = [self customizeAPETag:@"ISRC"];
-		tag = f->GetTagField(tagName);
+		tagName.reset([self customizeAPETag:@"ISRC"]);
+		tag = f->GetTagField(tagName.get());
 		if(NULL != tag && tag->GetIsUTF8Text())
 			[result setISRC:[NSString stringWithUTF8String:tag->GetFieldValue()]];
-		free(tagName);
+
 		
 		// MCN
-		tagName = [self customizeAPETag:@"MCN"];
-		tag = f->GetTagField(tagName);
+		tagName.reset([self customizeAPETag:@"MCN"]);
+		tag = f->GetTagField(tagName.get());
 		if(NULL != tag && tag->GetIsUTF8Text())
 			[result setMCN:[NSString stringWithUTF8String:tag->GetFieldValue()]];
-		free(tagName);
+
 		
 	}
 	
 	@finally {
 		delete f;
-		free(chars);
+		delete [] chars;
 	}
 	
 	return [result autorelease];

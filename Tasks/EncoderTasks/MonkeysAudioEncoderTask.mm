@@ -23,6 +23,7 @@
 #include <mac/MACLib.h>
 #include <mac/APETag.h>
 #include <mac/CharacterHelper.h>
+#include <memory>
 
 @interface AudioMetadata (TagMappings)
 + (APE::str_utfn *)		customizeAPETag:(NSString *)tag;
@@ -59,7 +60,7 @@
 	NSString									*mcn					= nil;
 	NSString									*bundleVersion			= nil;
 	APE::str_utfn								*chars					= NULL;
-	APE::str_utfn								*tagName				= NULL;
+	std::unique_ptr<APE::str_utfn[]> tagName;
 	APE::CAPETag								*f						= NULL;
 	int											result;
 	
@@ -74,9 +75,9 @@
 		// Album title
 		album = [metadata albumTitle];
 		if(nil != album) {
-			tagName = [AudioMetadata customizeAPETag:@"ALBUM"];
-			f->SetFieldString(tagName, [album UTF8String], TRUE);
-			free(tagName);
+			tagName.reset([AudioMetadata customizeAPETag:@"ALBUM"]);
+			f->SetFieldString(tagName.get(), [album UTF8String], TRUE);
+
 		}
 		
 		// Artist
@@ -84,9 +85,9 @@
 		if(nil == artist)
 			artist = [metadata albumArtist];
 		if(nil != artist) {
-			tagName = [AudioMetadata customizeAPETag:@"ARTIST"];
-			f->SetFieldString(tagName, [artist UTF8String], TRUE);
-			free(tagName);
+			tagName.reset([AudioMetadata customizeAPETag:@"ARTIST"]);
+			f->SetFieldString(tagName.get(), [artist UTF8String], TRUE);
+
 		}
 		
 		// Composer
@@ -94,9 +95,9 @@
 		if(nil == composer)
 			composer = [metadata albumComposer];
 		if(nil != composer) {
-			tagName = [AudioMetadata customizeAPETag:@"COMPOSER"];
-			f->SetFieldString(tagName, [composer UTF8String], TRUE);
-			free(tagName);
+			tagName.reset([AudioMetadata customizeAPETag:@"COMPOSER"]);
+			f->SetFieldString(tagName.get(), [composer UTF8String], TRUE);
+
 		}
 		
 		// Genre
@@ -104,9 +105,9 @@
 		if(nil == genre)
 			genre = [metadata albumGenre];
 		if(nil != genre) {
-			tagName = [AudioMetadata customizeAPETag:@"GENRE"];
-			f->SetFieldString(tagName, [genre UTF8String], TRUE);
-			free(tagName);
+			tagName.reset([AudioMetadata customizeAPETag:@"GENRE"]);
+			f->SetFieldString(tagName.get(), [genre UTF8String], TRUE);
+
 		}
 		
 		// Year
@@ -114,9 +115,9 @@
 		if(nil == year)
 			year = [metadata albumDate];
 		if(nil != year) {
-			tagName = [AudioMetadata customizeAPETag:@"YEAR"];
-			f->SetFieldString(tagName, [year UTF8String], TRUE);
-			free(tagName);
+			tagName.reset([AudioMetadata customizeAPETag:@"YEAR"]);
+			f->SetFieldString(tagName.get(), [year UTF8String], TRUE);
+
 		}
 		
 		// Comment
@@ -127,73 +128,73 @@
 		if([[[[self taskInfo] settings] objectForKey:@"saveSettingsInComment"] boolValue])
 			comment = (nil == comment ? [self encoderSettingsString] : [NSString stringWithFormat:@"%@\n%@", comment, [self encoderSettingsString]]);
 		if(nil != comment) {
-			tagName = [AudioMetadata customizeAPETag:@"COMMENT"];
-			f->SetFieldString(tagName, [comment UTF8String], TRUE);
-			free(tagName);
+			tagName.reset([AudioMetadata customizeAPETag:@"COMMENT"]);
+			f->SetFieldString(tagName.get(), [comment UTF8String], TRUE);
+
 		}
 		
 		// Track title
 		title = [metadata trackTitle];
 		if(nil != title) {
-			tagName = [AudioMetadata customizeAPETag:@"TITLE"];
-			f->SetFieldString(tagName, [title UTF8String], TRUE);
-			free(tagName);
+			tagName.reset([AudioMetadata customizeAPETag:@"TITLE"]);
+			f->SetFieldString(tagName.get(), [title UTF8String], TRUE);
+
 		}
 		
 		// Track number
 		trackNumber = [metadata trackNumber];
 		if(nil != trackNumber) {
-			tagName = [AudioMetadata customizeAPETag:@"TRACK"];
-			f->SetFieldString(tagName, [[trackNumber stringValue] UTF8String], TRUE);
-			free(tagName);
+			tagName.reset([AudioMetadata customizeAPETag:@"TRACK"]);
+			f->SetFieldString(tagName.get(), [[trackNumber stringValue] UTF8String], TRUE);
+
 		}
 		
 		// Track total
 		trackTotal = [metadata trackTotal];
 		if(nil != trackTotal) {
-			tagName = [AudioMetadata customizeAPETag:@"TRACKTOTAL"];
-			f->SetFieldString(tagName, [[trackTotal stringValue] UTF8String], TRUE);
-			free(tagName);
+			tagName.reset([AudioMetadata customizeAPETag:@"TRACKTOTAL"]);
+			f->SetFieldString(tagName.get(), [[trackTotal stringValue] UTF8String], TRUE);
+
 		}
 		
 		// Disc number
 		discNumber = [metadata discNumber];
 		if(nil != discNumber) {
-			tagName = [AudioMetadata customizeAPETag:@"DISCNUMBER"];
-			f->SetFieldString(tagName, [[discNumber stringValue] UTF8String], TRUE);
-			free(tagName);
+			tagName.reset([AudioMetadata customizeAPETag:@"DISCNUMBER"]);
+			f->SetFieldString(tagName.get(), [[discNumber stringValue] UTF8String], TRUE);
+
 		}
 		
 		// Discs in set
 		discTotal = [metadata discTotal];
 		if(nil != discTotal) {
-			tagName = [AudioMetadata customizeAPETag:@"DISCTOTAL"];
-			f->SetFieldString(tagName, [[discTotal stringValue] UTF8String], TRUE);
-			free(tagName);
+			tagName.reset([AudioMetadata customizeAPETag:@"DISCTOTAL"]);
+			f->SetFieldString(tagName.get(), [[discTotal stringValue] UTF8String], TRUE);
+
 		}
 		
 		// Compilation
 		compilation = [metadata compilation];
 		if(nil != compilation) {
-			tagName = [AudioMetadata customizeAPETag:@"COMPILATION"];
-			f->SetFieldString(tagName, [[compilation stringValue] UTF8String], TRUE);
-			free(tagName);
+			tagName.reset([AudioMetadata customizeAPETag:@"COMPILATION"]);
+			f->SetFieldString(tagName.get(), [[compilation stringValue] UTF8String], TRUE);
+
 		}
 		
 		// ISRC
 		isrc = [metadata ISRC];
 		if(nil != isrc) {
-			tagName = [AudioMetadata customizeAPETag:@"ISRC"];
-			f->SetFieldString(tagName, [isrc UTF8String], TRUE);
-			free(tagName);
+			tagName.reset([AudioMetadata customizeAPETag:@"ISRC"]);
+			f->SetFieldString(tagName.get(), [isrc UTF8String], TRUE);
+
 		}
 		
 		// MCN
 		mcn = [metadata MCN];
 		if(nil != mcn) {
-			tagName = [AudioMetadata customizeAPETag:@"MCN"];
-			f->SetFieldString(tagName, [mcn UTF8String], TRUE);
-			free(tagName);
+			tagName.reset([AudioMetadata customizeAPETag:@"MCN"]);
+			f->SetFieldString(tagName.get(), [mcn UTF8String], TRUE);
+
 		}
 		
 		// Encoder information
@@ -215,7 +216,7 @@
 		if(NULL != f) {
 			delete f;
 		}
-		free(chars);
+		delete [] chars;
 	}
 }
 
