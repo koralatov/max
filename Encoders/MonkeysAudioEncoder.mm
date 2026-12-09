@@ -22,6 +22,7 @@
 #include <mac/All.h>
 #include <mac/MACLib.h>
 #include <mac/CharacterHelper.h>
+#include <memory>
 
 #include <CoreAudio/CoreAudioTypes.h>
 #include <AudioToolbox/AudioFormat.h>
@@ -60,7 +61,7 @@
 	ssize_t							bufferLen					= 0;
 	UInt32							bufferByteSize				= 0;
 	APE::WAVEFORMATEX				formatDesc;
-	APE::str_utfn					*chars						= NULL;
+	std::unique_ptr<APE::str_utfn[]> chars;
 	int								result;
 	SInt64							totalFrames, framesToRead;
 	UInt32							frameCount;
@@ -133,14 +134,14 @@
 		NSAssert(NULL != _compressor, NSLocalizedStringFromTable(@"Unable to create the Monkey's Audio compressor.", @"Exceptions", @""));
 						
 		// Setup compressor
-		chars = APE::CAPECharacterHelper::GetUTF16FromANSI([filename fileSystemRepresentation]);
-		NSAssert(NULL != chars, NSLocalizedStringFromTable(@"Unable to allocate memory.", @"Exceptions", @""));
+		chars.reset(APE::CAPECharacterHelper::GetUTF16FromANSI([filename fileSystemRepresentation]));
+		NSAssert(chars.get() != NULL, NSLocalizedStringFromTable(@"Unable to allocate memory.", @"Exceptions", @""));
 		
 		result = FillWaveFormatEx(&formatDesc, WAVE_FORMAT_PCM, (int)[decoder pcmFormat].mSampleRate, [decoder pcmFormat].mBitsPerChannel, [decoder pcmFormat].mChannelsPerFrame);
 		NSAssert(ERROR_SUCCESS == result, NSLocalizedStringFromTable(@"Unable to initialize the Monkey's Audio compressor.", @"Exceptions", @""));
 		
 		// Start the compressor
-		result = _compressor->Start(chars, &formatDesc, false, totalFrames * [decoder pcmFormat].mBytesPerFrame, _compressionLevel, NULL, 0);
+		result = _compressor->Start(chars.get(), &formatDesc, false, totalFrames * [decoder pcmFormat].mBytesPerFrame, _compressionLevel, NULL, 0);
 		NSAssert(ERROR_SUCCESS == result, NSLocalizedStringFromTable(@"Unable to start the Monkey's Audio compressor.", @"Exceptions", @""));
 		
 		// Iteratively get the PCM data and encode it
@@ -205,7 +206,6 @@
 		}
 				
 		free(bufferList.mBuffers[0].mData);
-		free(chars);
 	}	
 
 	[[self delegate] setEndTime:[NSDate date]];

@@ -24,6 +24,7 @@
 #include <mac/MACLib.h>
 #include <mac/IO.h>
 #include <mac/CharacterHelper.h>
+#include <memory>
 
 #define SELF_DECOMPRESSOR	(reinterpret_cast<APE::IAPEDecompress *>(_decompressor))
 
@@ -35,10 +36,10 @@
 		int result;
 		
 		// Setup converter
-		APE::str_utfn *chars = APE::CAPECharacterHelper::GetUTF16FromANSI([[self filename] fileSystemRepresentation]);
-		NSAssert(NULL != chars, NSLocalizedStringFromTable(@"Unable to allocate memory.", @"Exceptions", @""));
+		std::unique_ptr<APE::str_utfn[]> chars(APE::CAPECharacterHelper::GetUTF16FromANSI([[self filename] fileSystemRepresentation]));
+		NSAssert(chars.get() != NULL, NSLocalizedStringFromTable(@"Unable to allocate memory.", @"Exceptions", @""));
 		
-		_decompressor = (void *)CreateIAPEDecompress(chars, &result, true, false, false);
+		_decompressor = (void *)CreateIAPEDecompress(chars.get(), &result, true, false, false);
 		NSAssert(NULL != _decompressor && ERROR_SUCCESS == result, @"Unable to open the input file.");
 		
 		// Setup input format descriptor
@@ -55,7 +56,6 @@
 		_pcmFormat.mFramesPerPacket		= 1;
 		_pcmFormat.mBytesPerFrame		= _pcmFormat.mBytesPerPacket * _pcmFormat.mFramesPerPacket;
 		
-		delete [] chars;
 	}
 	return self;
 }
