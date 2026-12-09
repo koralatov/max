@@ -33,7 +33,7 @@
 - (id) initWithFilename:(NSString *)filename
 {
 	if((self = [super initWithFilename:filename])) {
-		SF_INFO info;
+		SF_INFO info = {0};
 		
 		_sf = sf_open([[self filename] fileSystemRepresentation], SFM_READ, &info);
 		NSAssert1(NULL != _sf, @"Unable to open the input file (%s)", sf_strerror(NULL));
@@ -53,6 +53,16 @@
 			case SF_FORMAT_PCM_16:			_pcmFormat.mBitsPerChannel	= 16;			break;
 			case SF_FORMAT_PCM_24:			_pcmFormat.mBitsPerChannel	= 24;			break;
 			case SF_FORMAT_PCM_32:			_pcmFormat.mBitsPerChannel	= 32;			break;
+			case SF_FORMAT_FLOAT:
+			case SF_FORMAT_DOUBLE:
+				// The peak scan reads the entire file and restores the read position.
+				if (info.seekable && (sf_command(_sf, SFC_CALC_SIGNAL_MAX, &_peakMagnitude, sizeof(_peakMagnitude)) || sf_error(_sf)))
+					[NSException raise:@"AudioReadError" format:@"%s", sf_strerror(_sf)];
+				if (_peakMagnitude >= 1.0)
+					sf_command(_sf, SFC_SET_NORM_DOUBLE, NULL, SF_FALSE);
+				_pcmFormat.mBitsPerChannel = 16;
+				break;
+
 			default:						_pcmFormat.mBitsPerChannel	= 16;			break;
 		}
 		
@@ -103,104 +113,29 @@
 
 	if([buffer freeSpaceAvailable] >= spaceRequired) {
 		BOOL				fpFormat;
-		unsigned			i;
-		sf_count_t			frameCount;
-		uint32_t			sample				= 0;
-		int32_t				audioSample			= 0;
-		int8_t				*alias8				= NULL;
-		int16_t				*alias16			= NULL;
-		int32_t				*alias32			= NULL;
+		sf_count_t frameCount;
 
-		
 		fpFormat			= (SF_FORMAT_DOUBLE == (SF_FORMAT_SUBMASK & [self format])) || (SF_FORMAT_FLOAT == (SF_FORMAT_SUBMASK & [self format]));
 
 		// Format is floating-point
 		if(fpFormat) {
 			double			doubleBuffer		[SF_INPUT_BUFFER_LEN];
-			double			maxSignal;
-			
-			sf_command(_sf, SFC_CALC_SIGNAL_MAX, &maxSignal, sizeof(maxSignal));
-			
-			if(1.0 > maxSignal) {	
-				frameCount	= sf_readf_double(_sf, doubleBuffer, SF_INPUT_BUFFER_LEN / [self pcmFormat].mChannelsPerFrame);
+			frameCount = sf_readf_double(_sf, doubleBuffer, SF_INPUT_BUFFER_LEN / [self pcmFormat].mChannelsPerFrame);
+			if(frameCount < 0 || sf_error(_sf))
+				[NSException raise:@"AudioReadError" format:@"%s", sf_strerror(_sf)];
+			size_t samples = (size_t)frameCount * [self pcmFormat].mChannelsPerFrame;
+			if(samples) {
+				if(!MaxPackFloatPCM16([buffer exposeBufferForWriting], doubleBuffer, samples, _peakMagnitude))
+					[NSException raise:@"AudioReadError" format:@"Non-finite sample in %@", [self filename]];
+				[buffer wroteBytes:samples * 2];
 			}
-			// Renormalize output
-			else {	
-				sf_command(_sf, SFC_SET_NORM_DOUBLE, NULL, SF_FALSE);
-								
-				frameCount	= sf_readf_double(_sf, doubleBuffer, SF_INPUT_BUFFER_LEN / [self pcmFormat].mChannelsPerFrame);
-				for(i = 0 ; i < frameCount * [self pcmFormat].mChannelsPerFrame; ++i) {
-					doubleBuffer[i] /= maxSignal;
-				}
-			}
-			
-			switch([self pcmFormat].mBitsPerChannel) {
-				
-				case 8:
-					
-					// No need for byte swapping
-					alias8 = [buffer exposeBufferForWriting];
-					for(sample = 0; sample < frameCount * [self pcmFormat].mChannelsPerFrame; ++sample) {
-						*alias8++ = (int8_t)(doubleBuffer[sample] * (1 << 7));
-					}
-						
-					[buffer wroteBytes:frameCount * [self pcmFormat].mChannelsPerFrame * sizeof(int8_t)];
-					
-					break;
-					
-				case 16:
-					
-					// Convert to big endian byte order 
-					alias16 = [buffer exposeBufferForWriting];
-					for(sample = 0; sample < frameCount * [self pcmFormat].mChannelsPerFrame; ++sample) {
-						*alias16++ = (int16_t)OSSwapHostToBigInt16((int16_t)(doubleBuffer[sample] * (1 << 15)));
-					}
-						
-					[buffer wroteBytes:frameCount * [self pcmFormat].mChannelsPerFrame * sizeof(int16_t)];
-					
-					break;
-					
-				case 24:
-					
-					// Convert to big endian byte order 
-					alias8 = [buffer exposeBufferForWriting];
-					for(sample = 0; sample < frameCount * [self pcmFormat].mChannelsPerFrame; ++sample) {
-						audioSample	= doubleBuffer[sample] * (1 << 23);
-						
-						// Skip the highest byte
-						*alias8++	= (int8_t)((audioSample & 0x00ff0000) >> 16);
-						*alias8++	= (int8_t)((audioSample & 0x0000ff00) >> 8);
-						*alias8++	= (int8_t)((audioSample & 0x000000ff) /*>> 0*/);					
-					}
-						
-					[buffer wroteBytes:frameCount * [self pcmFormat].mChannelsPerFrame * 3 * sizeof(int8_t)];
-					
-					break;
-					
-				case 32:
-					
-					// Convert to big endian byte order 
-					alias32 = [buffer exposeBufferForWriting];
-					for(sample = 0; sample < frameCount * [self pcmFormat].mChannelsPerFrame; ++sample) {
-						*alias32++ = OSSwapHostToBigInt32((doubleBuffer[sample] * (1 << 31)));
-					}
-						
-					[buffer wroteBytes:frameCount * [self pcmFormat].mChannelsPerFrame * sizeof(int32_t)];
-					
-					break;
-					
-				default:
-					@throw [NSException exceptionWithName:@"IllegalInputException" reason:@"Sample size not supported" userInfo:nil]; 
-					break;	
-			}
-			
 		}
 		// Format is integer
 		else {
 			int				intBuffer			[SF_INPUT_BUFFER_LEN];
 			unsigned channels = [self pcmFormat].mChannelsPerFrame;
 			frameCount = sf_readf_int(_sf, intBuffer, SF_INPUT_BUFFER_LEN / channels);
-			if(sf_error(_sf))
+			if(frameCount < 0 || sf_error(_sf))
 				[NSException raise:@"AudioReadError" format:@"%s", sf_strerror(_sf)];
 			size_t bytes = [self pcmFormat].mBitsPerChannel / 8;
 			if(frameCount > 0) {

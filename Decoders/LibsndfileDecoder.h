@@ -26,6 +26,7 @@
 	SNDFILE					*_sf;
 	int						_format;
 	sf_count_t				_totalFrames;
+	double                  _peakMagnitude;
 }
 
 - (int)			format;

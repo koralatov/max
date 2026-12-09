@@ -1,4 +1,6 @@
 #pragma once
+#include <math.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -12,4 +14,27 @@ static inline void MaxPackSndfilePCM(uint8_t *output, const int *input, size_t c
 			value <<= 8;
 		}
 	}
+}
+
+// Max decodes floating-point files to signed 16-bit PCM.
+static inline bool MaxPackFloatPCM16(uint8_t *output, const double *input, size_t count, double peak)
+{
+	if(!isfinite(peak))
+		return false;
+	for(size_t i = 0; i < count; ++i) {
+		if(!isfinite(input[i]))
+			return false;
+		double sample = peak >= 1.0 ? input[i] / peak : input[i];
+		int value;
+		if(sample >= 1.0)
+			value = INT16_MAX;
+		else if(sample <= -1.0)
+			value = INT16_MIN;
+		else
+			value = (int)(sample * 32768.0);
+		uint16_t bits = (uint16_t)value;
+		*output++ = (uint8_t)(bits >> 8);
+		*output++ = (uint8_t)bits;
+	}
+	return true;
 }
