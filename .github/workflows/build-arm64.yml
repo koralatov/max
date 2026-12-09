@@ -10,6 +10,18 @@ jobs:
         with:
           fetch-depth: 0
       - run: bash Scripts/build-arm64.sh
+      - name: Verify a 24-bit FLAC round trip with the built codecs
+        working-directory: ${{ runner.temp }}
+        run: |
+          products="$GITHUB_WORKSPACE/build/arm64/products"
+          sources="$GITHUB_WORKSPACE/build/arm64/Frameworks"
+          clang -Wall -Wextra -Werror "$GITHUB_WORKSPACE/Tests/FLACRoundTrip.c" \
+            -I"$sources/flac/flac/include" -I"$sources/sndfile/libsndfile/src" \
+            -F"$products" -framework flac -framework sndfile -o roundtrip
+          export DYLD_FRAMEWORK_PATH="$products"
+          ./roundtrip encode
+          afconvert -f WAVE -d LEI24 out.flac decoded.wav
+          ./roundtrip verify
       - run: ditto -c -k --sequesterRsrc --keepParent build/arm64/products/Max.app Max-arm64-test.zip
       - uses: actions/upload-artifact@v4
         with:
