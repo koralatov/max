@@ -588,8 +588,8 @@
 			[result setTrackNumber:[NSNumber numberWithInt:f.tag()->track()]];
 		
 		// Length
-		if(NULL != f.audioProperties() && 0 != f.audioProperties()->lengthInSeconds())
-			[result setLength:[NSNumber numberWithInt:f.audioProperties()->lengthInSeconds()]];
+		if(NULL != f.audioProperties() && 0 != f.audioProperties()->length())
+			[result setLength:[NSNumber numberWithInt:f.audioProperties()->length()]];
 		
 		id3v2tag = f.ID3v2Tag();
 		
@@ -930,8 +930,8 @@
 		}
 		
 		// Length
-		if(NULL != f.audioProperties() && 0 != f.audioProperties()->lengthInSeconds())
-			[result setLength:[NSNumber numberWithInt:f.audioProperties()->lengthInSeconds()]];
+		if(NULL != f.audioProperties() && 0 != f.audioProperties()->length())
+			[result setLength:[NSNumber numberWithInt:f.audioProperties()->length()]];
 	}
 	
 	return [result autorelease];
@@ -1081,8 +1081,8 @@
 		}
 		
 		// Length
-		if(NULL != f.audioProperties() && 0 != f.audioProperties()->lengthInSeconds())
-			[result setLength:[NSNumber numberWithInt:f.audioProperties()->lengthInSeconds()]];
+		if(NULL != f.audioProperties() && 0 != f.audioProperties()->length())
+			[result setLength:[NSNumber numberWithInt:f.audioProperties()->length()]];
 	}
 	
 	return [result autorelease];
@@ -1232,8 +1232,8 @@
 		}
 		
 		// Length
-		if(NULL != f.audioProperties() && 0 != f.audioProperties()->lengthInSeconds())
-			[result setLength:[NSNumber numberWithInt:f.audioProperties()->lengthInSeconds()]];
+		if(NULL != f.audioProperties() && 0 != f.audioProperties()->length())
+			[result setLength:[NSNumber numberWithInt:f.audioProperties()->length()]];
 	}
 	
 	return [result autorelease];
@@ -1598,8 +1598,8 @@
 			[result setTrackNumber:[NSNumber numberWithInt:f.tag()->track()]];
 		
 		// Length
-		if(NULL != f.audioProperties() && 0 != f.audioProperties()->lengthInSeconds())
-			[result setLength:[NSNumber numberWithInt:f.audioProperties()->lengthInSeconds()]];
+		if(NULL != f.audioProperties() && 0 != f.audioProperties()->length())
+			[result setLength:[NSNumber numberWithInt:f.audioProperties()->length()]];
 		
 		id3v1Tag = f.ID3v1Tag();
 		if(NULL != id3v1Tag) {
@@ -1663,8 +1663,8 @@
 			[result setTrackNumber:[NSNumber numberWithInt:f.tag()->track()]];
 		
 		// Length
-		if(NULL != f.audioProperties() && 0 != f.audioProperties()->lengthInSeconds())
-			[result setLength:[NSNumber numberWithInt:f.audioProperties()->lengthInSeconds()]];
+		if(NULL != f.audioProperties() && 0 != f.audioProperties()->length())
+			[result setLength:[NSNumber numberWithInt:f.audioProperties()->length()]];
 		
 		// Extract composer if present
 		TagLib::ID3v2::FrameList frameList = f.tag()->frameListMap()["TCOM"];
@@ -1818,8 +1818,8 @@
 			[result setTrackNumber:[NSNumber numberWithInt:f.tag()->track()]];
 		
 		// Length
-		if(NULL != f.audioProperties() && 0 != f.audioProperties()->lengthInSeconds())
-			[result setLength:[NSNumber numberWithInt:f.audioProperties()->lengthInSeconds()]];
+		if(NULL != f.audioProperties() && 0 != f.audioProperties()->length())
+			[result setLength:[NSNumber numberWithInt:f.audioProperties()->length()]];
 		
 		// Extract composer if present
 		TagLib::ID3v2::FrameList frameList = f.tag()->frameListMap()["TCOM"];
